@@ -8,12 +8,13 @@ import installer
 import maintenance
 from buildinfo import BUILD_NAME, BUILD_VERSION
 
+TITLE = 'Holtenbronx Wizard %s' % BUILD_VERSION
+
 
 def _about():
     xbmcgui.Dialog().ok(
-        'Holtenbronx Wizard',
-        '%s-build %s' % (BUILD_NAME, BUILD_VERSION),
-        'Aether (Arctic Fuse 3) en NOVA.\n'
+        TITLE,
+        'Builds: Aether (Arctic Fuse 3) en %s.' % BUILD_NAME,
         'Open-source wizard (GPL-3.0): installeert een Kodi-build en voert '
         'onderhoud uit. Zonder zenders of streams; die stel je zelf in.')
 
@@ -23,12 +24,12 @@ def run():
     items = [
         'Aether-build installeren (Arctic Fuse 3)',
         'Menu en instellingen herstellen',
-        'NOVA-build installeren',
+        '%s-build installeren' % BUILD_NAME,
         'Onderhoud',
-        'Over Holtenbronx Wizard',
+        'Over deze wizard (versie %s)' % BUILD_VERSION,
     ]
     while True:
-        c = d.select('Holtenbronx Wizard', items)
+        c = d.select(TITLE, items)
         if c < 0:
             return
         if c == 0:
