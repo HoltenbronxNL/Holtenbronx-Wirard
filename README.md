@@ -22,7 +22,7 @@ De NOVA-build is een kant-en-klare, Nederlandstalige Kodi-omgeving voor IPTV:
 
 ## Installeren (aanbevolen: via repository)
 
-1. Download `repository.holtenbronx-1.0.0.zip` (uit deze repository).
+1. Download `repository.holtenbronx-1.1.0.zip` (uit deze repository).
 2. Kodi → *Add-ons* → *Installeren vanuit zip* → kies de repository-zip.
 3. *Installeren vanuit repository* → **Holtenbronx Repository** → Programma → **Holtenbronx Wizard** → Installeren.
 4. Open: *Add-ons* → *Program-add-ons* → **Holtenbronx Wizard** → *Installeer NOVA-build*.

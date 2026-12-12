@@ -158,10 +158,15 @@ def _install_addon(addon_id):
     if _known(addon_id):
         _enable(addon_id)
         return True
-    result = _rpc('Addons.InstallAddon', {'addonid': addon_id, 'wait': True})
-    if _error(result):
-        return False
-    return _wait_known(addon_id)
+
+    # Kodi 22 heeft geen JSON-RPC InstallAddon; de ingebouwde opdracht werkt wel.
+    xbmc.executebuiltin('InstallAddon(%s,true)' % addon_id)
+    for _ in range(120):
+        if _known(addon_id):
+            _enable(addon_id)
+            return True
+        xbmc.sleep(500)
+    return False
 
 
 def _apply_config():
