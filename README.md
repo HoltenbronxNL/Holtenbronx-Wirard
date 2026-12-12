@@ -34,7 +34,7 @@ build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
 | Bestand | Wat het is | Download |
 |---|---|---|
-| Repository 1.1.1 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/repository.holtenbronx-1.1.1.zip) |
+| Repository 1.1.2 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/repository.holtenbronx-1.1.2.zip) |
 | Wizard 1.3.3 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/plugin.program.novawizard-1.3.3.zip) |
 | NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/nova-build.zip) |
 | Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/aether-config.zip) |
