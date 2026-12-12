@@ -4,6 +4,11 @@ Eén klik en Kodi staat klaar. De wizard installeert een complete Kodi 22-build 
 voert onderhoud uit. Er zitten **geen** zenders, streams of accountgegevens in de
 build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
+**Laatste release: [v1.3.2](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.3.2)**
+([downloads](#downloaden) · [controlegetallen](SHA256SUMS.txt))
+
+![Aether: spotlight met fanart, beoordeling en speelduur](docs/aether-spotlight.png)
+
 ## Twee builds
 
 | Build | Skin | Voor wie |
@@ -19,12 +24,29 @@ build; die stel je zelf in (bijvoorbeeld met Xstraem).
 - volledig Nederlands: menu, widgets, skinteksten en info-labels
 - live-tv en TV-gids via je eigen provider
 
+![Aether: widgetrijen met posters](docs/aether-widgets.png)
+
+![Aether: live-tv met Nu en Straks](docs/aether-live-tv.png)
+
+![Holtenbronx Wizard: menu](docs/wizard-menu.png)
+
+## Downloaden
+
+| Bestand | Wat het is | Download |
+|---|---|---|
+| Repository 1.1.0 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/repository.holtenbronx-1.1.0.zip) |
+| Wizard 1.3.2 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/plugin.program.novawizard-1.3.2.zip) |
+| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/nova-build.zip) |
+| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/aether-config.zip) |
+
+**Controle:** vergelijk je download met `SHA256SUMS.txt`.
+In PowerShell: `Get-FileHash bestand.zip -Algorithm SHA256`.
+
 ## Installeren
 
 ### 1. Repository
 
-Installeer `repository.holtenbronx-1.1.0.zip` uit deze repository
-(Kodi → Add-ons → Installeren vanuit zip).
+Installeer `repository.holtenbronx-1.1.0.zip` (Kodi → Add-ons → Installeren vanuit zip).
 
 > Heb je nog `repository.holtenbronx-1.0.0`? Verwijder die eerst. Die versie
 > gebruikt het oude repo-schema en wordt door Kodi 22 geweigerd, waardoor de
@@ -39,9 +61,10 @@ Liever direct: installeer `plugin.program.novawizard-1.3.2.zip`.
 
 ### 3. Build plaatsen
 
-Open de wizard en kies **Aether-build installeren (Arctic Fuse 3)**. De wizard:
+Open de wizard en kies **Aether-build installeren (Arctic Fuse 3)** of
+**NOVA-build installeren**. De wizard:
 
-1. plaatst de repository van jurialmunkey,
+1. plaatst de repository van jurialmunkey (Aether) of de NOVA-bestanden (NOVA),
 2. installeert de skin met de benodigde add-ons,
 3. past de Nederlandse menu-indeling en skininstellingen toe,
 4. zet de skin actief en herlaadt Kodi.
@@ -74,8 +97,11 @@ resources/lib/maintenance.py       onderhoud
 resources/lib/wizard.py            menu
 resources/aether-config.zip        Nederlandse build-instellingen
 build/aether-config.zip            idem, publiek downloadbaar
+build/nova-build.zip               volledige NOVA-build
 repo/                              addons.xml + md5 + zip-bestanden
 repository.holtenbronx/            repository-add-on (1.1.0)
+docs/                              screenshots
+SHA256SUMS.txt                     controlegetallen van de downloads
 ```
 
 ## Aanroepen zonder menu
