@@ -4,7 +4,7 @@ Eén klik en Kodi staat klaar. De wizard installeert een complete Kodi 22-build 
 voert onderhoud uit. Er zitten **geen** zenders, streams of accountgegevens in de
 build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
-**Laatste release: [v1.3.2](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.3.2)**
+**Laatste release: [v1.3.3](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.3.3)**
 ([downloads](#downloaden) · [controlegetallen](SHA256SUMS.txt))
 
 ![Aether: spotlight met fanart, beoordeling en speelduur](docs/aether-spotlight.png)
@@ -34,10 +34,10 @@ build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
 | Bestand | Wat het is | Download |
 |---|---|---|
-| Repository 1.1.0 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/repository.holtenbronx-1.1.0.zip) |
-| Wizard 1.3.2 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/plugin.program.novawizard-1.3.2.zip) |
-| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/nova-build.zip) |
-| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.2/aether-config.zip) |
+| Repository 1.1.1 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/repository.holtenbronx-1.1.1.zip) |
+| Wizard 1.3.3 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/plugin.program.novawizard-1.3.3.zip) |
+| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/nova-build.zip) |
+| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/aether-config.zip) |
 
 **Controle:** vergelijk je download met `SHA256SUMS.txt`.
 In PowerShell: `Get-FileHash bestand.zip -Algorithm SHA256`.
@@ -57,7 +57,7 @@ Installeer `repository.holtenbronx-1.1.0.zip` (Kodi → Add-ons → Installeren 
 Add-ons → Installeren vanuit repository → **Holtenbronx Repository** →
 Programma-add-ons → **Holtenbronx Wizard**.
 
-Liever direct: installeer `plugin.program.novawizard-1.3.2.zip`.
+Liever direct: installeer `plugin.program.novawizard-1.3.3.zip`.
 
 ### 3. Build plaatsen
 
@@ -117,6 +117,8 @@ plugin://plugin.program.novawizard/?action=restore
 GPL-3.0. Zie `LICENSE`.
 
 ## Wijzigingen
+
+- **1.3.3** - Aether-installatie betrouwbaar: pakketten worden rechtstreeks gedownload en uitgepakt, geen installatiefouten meer op een verse Kodi
 
 - **1.3.2** – versie zichtbaar in de titel en in het Over-scherm
 - **1.3.1** – repository werkt op Kodi 22 (nieuw `dir`-schema); wizard

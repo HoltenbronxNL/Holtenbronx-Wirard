@@ -23,14 +23,56 @@ REPO_ZIP_URL = ('https://jurialmunkey.github.io/repository.jurialmunkey/'
 CONFIG_ZIP = 'aether-config.zip'
 USER_AGENT = 'Holtenbronx-Wizard/1.3'
 
+_JURIAL = ('https://raw.githubusercontent.com/jurialmunkey/'
+           'repository.jurialmunkey/master/%s/zips/%s/%s-%s.zip')
+_OFFICIAL = 'https://mirrors.kodi.tv/addons/omega/%s/%s-%s.zip'
+
+# Vaste pakketten met exacte versies. Rechtstreeks downloaden is betrouwbaarder
+# dan Kodi's InstallAddon, dat op een verse installatie met een lege
+# repository-index meerdere foutmeldingen kan geven.
+PACKAGES = [
+    ('script.module.jurialmunkey',
+     _JURIAL % ('omega', 'script.module.jurialmunkey',
+                'script.module.jurialmunkey', '0.2.39')),
+    ('script.module.infotagger',
+     _JURIAL % ('omega', 'script.module.infotagger',
+                'script.module.infotagger', '0.1.0')),
+    ('script.skinvariables',
+     _JURIAL % ('omega', 'script.skinvariables', 'script.skinvariables', '2.3.19')),
+    ('script.texturemaker',
+     _JURIAL % ('omega', 'script.texturemaker', 'script.texturemaker', '0.2.11')),
+    ('script.module.addon.signals',
+     _OFFICIAL % ('script.module.addon.signals', 'script.module.addon.signals',
+                  '0.0.6%2Bmatrix.1')),
+    ('script.module.qrcode',
+     _OFFICIAL % ('script.module.qrcode', 'script.module.qrcode',
+                  '6.1.0%2Bmatrix.3')),
+    ('plugin.video.themoviedb.helper',
+     _JURIAL % ('omega', 'plugin.video.themoviedb.helper',
+                'plugin.video.themoviedb.helper', '6.22.8')),
+    ('resource.font.inter.unicode',
+     _JURIAL % ('repo', 'resource.font.inter.unicode',
+                'resource.font.inter.unicode', '0.0.2')),
+    ('resource.images.arctic.splash',
+     _JURIAL % ('repo', 'resource.images.arctic.splash',
+                'resource.images.arctic.splash', '1.1.4')),
+    ('resource.images.studios.coloured',
+     _OFFICIAL % ('resource.images.studios.coloured',
+                  'resource.images.studios.coloured', '0.0.24')),
+    ('resource.images.weathericons.white',
+     _OFFICIAL % ('resource.images.weathericons.white',
+                  'resource.images.weathericons.white', '0.0.6')),
+    (SKIN_ID,
+     _JURIAL % ('piers', SKIN_ID, SKIN_ID, '3.7.2')),
+]
+
 ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo('path')
 KODI_HOME = xbmcvfs.translatePath('special://home')
 ADDONS = os.path.join(KODI_HOME, 'addons')
 USERDATA = xbmcvfs.translatePath('special://profile')
 TEMP = xbmcvfs.translatePath('special://temp')
 
-NEEDED = (SKIN_ID, 'script.skinvariables', 'script.texturemaker',
-          'plugin.video.themoviedb.helper')
+NEEDED = tuple(addon_id for addon_id, _url in PACKAGES)
 
 
 def _reload_skin():
@@ -153,20 +195,48 @@ def _install_repo():
     return True
 
 
+def _install_package(addon_id, url):
+    """Download een pakket en plaats het rechtstreeks in de add-ons-map."""
+    zpath = os.path.join(TEMP, '%s.zip' % addon_id)
+    if not _download(url, zpath):
+        return False
+
+    stage = os.path.join(TEMP, 'aether_pkg_%s' % addon_id)
+    if not _extract(zpath, stage):
+        return False
+
+    src = os.path.join(stage, addon_id)
+    if not os.path.isfile(os.path.join(src, 'addon.xml')):
+        found = None
+        for root, _dirs, files in os.walk(stage):
+            if 'addon.xml' in files:
+                found = root
+                break
+        if not found:
+            xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                                'Pakket %s heeft geen addon.xml.' % addon_id)
+            return False
+        src = found
+
+    dst = os.path.join(ADDONS, addon_id)
+    if os.path.isdir(dst):
+        shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    return _wait_known(addon_id)
+
+
 def _install_addon(addon_id):
-    """Installeer een add-on uit een ingeschakelde repository."""
+    """Installeer een add-on uit de vaste pakketlijst, of schakel hem in."""
     if _known(addon_id):
         _enable(addon_id)
         return True
-
-    # Kodi 22 heeft geen JSON-RPC InstallAddon; de ingebouwde opdracht werkt wel.
-    xbmc.executebuiltin('InstallAddon(%s,true)' % addon_id)
-    for _ in range(120):
-        if _known(addon_id):
-            _enable(addon_id)
-            return True
-        xbmc.sleep(500)
-    return False
+    urls = dict(PACKAGES)
+    if addon_id not in urls:
+        return False
+    if not _install_package(addon_id, urls[addon_id]):
+        return False
+    _enable(addon_id)
+    return True
 
 
 def _apply_config():
