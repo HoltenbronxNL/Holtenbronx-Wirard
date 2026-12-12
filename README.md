@@ -1,90 +1,100 @@
 # Holtenbronx Wizard
 
-> **Eén klik en Kodi staat klaar.** De Holtenbronx Wizard is een open-source Kodi-add-on die de **NOVA-build** automatisch installeert en onderhoudt.
+Eén klik en Kodi staat klaar. De wizard installeert een complete Kodi 22-build en
+voert onderhoud uit. Er zitten **geen** zenders, streams of accountgegevens in de
+build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
-## Wat is de NOVA-build?
+## Twee builds
 
-De NOVA-build is een kant-en-klare, Nederlandstalige Kodi-omgeving voor IPTV:
+| Build | Skin | Voor wie |
+|---|---|---|
+| **Aether** | Arctic Fuse 3 | moderne streaming-look met spotlight en widgetrijen |
+| NOVA | skin.nova | lichte, rustige indeling met IPTV-menu's |
 
-- **skin.nova** — een donkere, rustige skin (gebaseerd op Kodi Estuary) met IPTV-menu's.
-- **Xstraem** — live tv per land, films & series met Nederlandse info, terugkijken en tv-gids.
-- **PVR IPTV Simple** — live tv in Kodi's TV-sectie met programmagids.
-- Smart playlists, favorieten en skin-instellingen, allemaal vooraf geregeld.
+### Aether (aanbevolen)
 
-## Wat de wizard doet
+- spotlight met fanart, clearlogo, beoordeling en speelduur
+- rijen met Trending films, Trending series, populaire films en nieuwe films (TMDb)
+- menu: **Start · Live-tv · Films · Series · Muziek · Agenda · Add-ons**
+- volledig Nederlands: menu, widgets, skinteksten en info-labels
+- live-tv en TV-gids via je eigen provider
 
-- **Installeer NOVA-build** — downloadt de build-zip en plaatst automatisch:
-  skin, Xstraem + repository, favorieten, smart playlists en instellingen.
-  Daarna zet hij de NOVA-skin aan, schakelt Xstraem in én opent HTTP-besturing (poort 8080).
-- **Onderhoud** — ruimt eenvoudig pakketten, thumbnails en cache op.
+## Installeren
 
-> De build bevat **geen** zenders, accounts of providergegevens. Die voer je zelf in Xstraem in.
+### 1. Repository
 
-## Installeren (aanbevolen: via repository)
+Installeer `repository.holtenbronx-1.1.0.zip` uit deze repository
+(Kodi → Add-ons → Installeren vanuit zip).
 
-1. Download `repository.holtenbronx-1.1.0.zip` (uit deze repository).
-2. Kodi → *Add-ons* → *Installeren vanuit zip* → kies de repository-zip.
-3. *Installeren vanuit repository* → **Holtenbronx Repository** → Programma → **Holtenbronx Wizard** → Installeren.
-4. Open: *Add-ons* → *Program-add-ons* → **Holtenbronx Wizard** → *Installeer NOVA-build*.
+> Heb je nog `repository.holtenbronx-1.0.0`? Verwijder die eerst. Die versie
+> gebruikt het oude repo-schema en wordt door Kodi 22 geweigerd, waardoor de
+> wizard niet verschijnt.
 
-Werkt op Windows, Android/TV en Xbox. Xstraem installeer je op dezelfde manier via de repository.
+### 2. Wizard
 
-> Liever losse zip? Gebruik `plugin.program.novawizard-1.3.0.zip` hierboven.
+Add-ons → Installeren vanuit repository → **Holtenbronx Repository** →
+Programma-add-ons → **Holtenbronx Wizard**.
 
-## De build-zip
+Liever direct: installeer `plugin.program.novawizard-1.3.2.zip`.
 
-`build/nova-build.zip` wordt door de wizard gedownload. Inhoud:
+### 3. Build plaatsen
 
-| In de build | Gaat naar |
-|---|---|
-| `skin.nova/` | `addons/skin.nova` |
-| `plugin.video.xstraem/` | `addons/plugin.video.xstraem` |
-| `repository.xstraem/` | `addons/repository.xstraem` |
-| `favourites.xml` | `userdata/favourites.xml` |
-| `playlists/*.xsp` | `userdata/playlists/` |
-| `skin-settings.xml` | `userdata/addon_data/skin.nova/settings.xml` |
+Open de wizard en kies **Aether-build installeren (Arctic Fuse 3)**. De wizard:
 
-## Build bijwerken
+1. plaatst de repository van jurialmunkey,
+2. installeert de skin met de benodigde add-ons,
+3. past de Nederlandse menu-indeling en skininstellingen toe,
+4. zet de skin actief en herlaadt Kodi.
 
-Pas `build/nova-build.zip` aan en commit/push. De wizard haalt dan automatisch de
-nieuwste versie op. Wil je de build ergens anders hosten? Pas de *build-URL* aan
-in de instellingen van de wizard.
+Daarna: **Menu en instellingen herstellen** als je de indeling ooit terug wilt.
+
+## Wat zit er in de build?
+
+- skin Arctic Fuse 3 met de bijbehorende officiële add-ons (TMDb Helper,
+  Skin Variables, Texture Maker, lettertypen en weericonen)
+- legale add-ons: YouTube, VRT NU, Retrospect, ESA, Vimeo, Dailymotion,
+  Radio Browser, SomaFM, podcasts, Mixcloud, SoundCloud, Dumpert,
+  OpenSubtitles, CU LRC Lyrics, UpNext en Open-Meteo
+- Nederlandse menustructuur en widgetnamen, opgeslagen in
+  `build/aether-config.zip`
+
+## Onderhoud
+
+- **Menu en instellingen herstellen** – zet de Nederlandse indeling terug
+- **Onderhoud** – pakketten, thumbnails en cache opruimen
 
 ## Structuur
 
 ```
-plugin.program.novawizard/
-├── addon.xml
-├── default.py
-├── resources/
-│   ├── settings.xml
-│   └── lib/
-│       ├── buildinfo.py      (constanten + build-URL)
-│       ├── installer.py      (download + installatie)
-│       ├── maintenance.py     (onderhoud)
-│       └── wizard.py          (menu)
-├── build/nova-build.zip               (de NOVA-build)
-└── plugin.program.novawizard-1.3.0.zip  (installeerbare wizard)
+addon.xml                          wizard-definitie (plugin.program.novawizard)
+default.py                         startpunt, ook met ?action=install|restore
+resources/lib/aether.py            Aether-build installeren en herstellen
+resources/lib/installer.py         NOVA-build installeren
+resources/lib/maintenance.py       onderhoud
+resources/lib/wizard.py            menu
+resources/aether-config.zip        Nederlandse build-instellingen
+build/aether-config.zip            idem, publiek downloadbaar
+repo/                              addons.xml + md5 + zip-bestanden
+repository.holtenbronx/            repository-add-on (1.1.0)
 ```
 
-## Nieuw in 1.3.0: de Aether-build (Arctic Fuse 3)
+## Aanroepen zonder menu
 
-Naast NOVA kan de wizard nu de **Aether-build** plaatsen. Dat is een volledig
-Nederlandse Kodi 22-build op de skin **Arctic Fuse 3**:
-
-- spotlight met fanart, clearlogo, beoordeling en speelduur
-- rij met Trending films, Trending series en populaire films (TMDb)
-- menu: **Start · Live-tv · Films · Series · Muziek · Agenda · Add-ons**
-- alle skinteksten, widgetnamen en menulabels in het Nederlands
-
-Kies in de wizard: **Aether-build installeren (Arctic Fuse 3)**.
-De wizard plaatst de skin met de benodigde add-ons uit de officiële
-jurialmunkey-repository en past daarna de Nederlandse indeling toe.
-Met **Menu en instellingen herstellen** zet je de indeling later opnieuw.
-
-De build bevat geen zenders, streams of accountgegevens. Live-tv en de
-programmagids stel je in met je eigen provider (bijvoorbeeld via Xstraem).
+```
+plugin://plugin.program.novawizard/?action=install
+plugin://plugin.program.novawizard/?action=install&silent=1
+plugin://plugin.program.novawizard/?action=restore
+```
 
 ## Licentie
 
 GPL-3.0. Zie `LICENSE`.
+
+## Wijzigingen
+
+- **1.3.2** – versie zichtbaar in de titel en in het Over-scherm
+- **1.3.1** – repository werkt op Kodi 22 (nieuw `dir`-schema); wizard
+  installeert add-ons via de ingebouwde opdracht, want Kodi 22 heeft geen
+  JSON-RPC `InstallAddon` meer
+- **1.3.0** – Aether-build (Arctic Fuse 3) met Nederlandse indeling
+- **1.2.0** – NOVA-skin en vooringesteld menu
