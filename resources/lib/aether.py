@@ -1,0 +1,284 @@
+# -*- coding: utf-8 -*-
+"""Installatie van de Aether-build (Arctic Fuse 3) voor Kodi 22.
+
+De wizard installeert de skin met de bijbehorende add-ons uit de officiele
+jurialmunkey-repository en past daarna de Nederlandse build-instellingen toe.
+Er worden geen zenders, streams of accountgegevens meegeleverd.
+"""
+
+import os
+import shutil
+import zipfile
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+import xbmcvfs
+
+ADDON_ID = 'plugin.program.novawizard'
+SKIN_ID = 'skin.arctic.fuse.3'
+REPO_ID = 'repository.jurialmunkey'
+REPO_ZIP_URL = ('https://jurialmunkey.github.io/repository.jurialmunkey/'
+                'repository.jurialmunkey-3.7.zip')
+CONFIG_ZIP = 'aether-config.zip'
+USER_AGENT = 'Holtenbronx-Wizard/1.3'
+
+ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo('path')
+KODI_HOME = xbmcvfs.translatePath('special://home')
+ADDONS = os.path.join(KODI_HOME, 'addons')
+USERDATA = xbmcvfs.translatePath('special://profile')
+TEMP = xbmcvfs.translatePath('special://temp')
+
+NEEDED = (SKIN_ID, 'script.skinvariables', 'script.texturemaker',
+          'plugin.video.themoviedb.helper')
+
+
+def _reload_skin():
+    """Herlaad de skin pas nadat de plugin netjes is afgesloten."""
+    xbmc.executebuiltin('AlarmClock(holtenbronxreload,ReloadSkin(),00:02,silent)')
+
+
+def _rpc(method, params=None):
+    """Kleine JSON-RPC helper die nooit een exception doorlaat."""
+    import json
+    payload = {'jsonrpc': '2.0', 'method': method, 'id': 1}
+    if params is not None:
+        payload['params'] = params
+    try:
+        return json.loads(xbmc.executeJSONRPC(json.dumps(payload)))
+    except Exception as exc:
+        return {'error': {'message': str(exc)}}
+
+
+def _error(result):
+    err = result.get('error')
+    if not err:
+        return ''
+    if isinstance(err, dict):
+        return str(err.get('message') or err)
+    return str(err)
+
+
+def _known(addon_id):
+    r = _rpc('Addons.GetAddonDetails', {'addonid': addon_id,
+                                        'properties': ['enabled']})
+    return bool(r.get('result', {}).get('addon'))
+
+
+def _wait_known(addon_id, tries=40):
+    for _ in range(tries):
+        if _known(addon_id):
+            return True
+        xbmc.executebuiltin('UpdateLocalAddons')
+        xbmc.sleep(500)
+    return False
+
+
+def _enable(addon_id):
+    if not _known(addon_id):
+        return False
+    _rpc('Addons.SetAddonEnabled', {'addonid': addon_id, 'enabled': True})
+    return True
+
+
+def _download(url, dest):
+    """Download naar dest. Geeft True bij succes."""
+    import urllib.request
+
+    tmp = dest + '.part'
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+        with urllib.request.urlopen(req, timeout=120) as response:
+            with open(tmp, 'wb') as handle:
+                shutil.copyfileobj(response, handle)
+        if os.path.getsize(tmp) < 1024:
+            raise ValueError('bestand is te klein')
+        shutil.move(tmp, dest)
+        return True
+    except Exception as exc:
+        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                            'Downloaden mislukt:\n%s' % exc)
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False
+
+
+def _extract(zpath, dest):
+    if os.path.isdir(dest):
+        shutil.rmtree(dest, ignore_errors=True)
+    os.makedirs(dest)
+    try:
+        with zipfile.ZipFile(zpath) as zf:
+            zf.extractall(dest)
+        return True
+    except Exception as exc:
+        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                            'Zip kon niet worden uitgepakt:\n%s' % exc)
+        return False
+
+
+def _install_repo():
+    """Zorg dat de jurialmunkey-repository in Kodi staat."""
+    if _known(REPO_ID):
+        _enable(REPO_ID)
+        return True
+
+    zpath = os.path.join(TEMP, 'repository.jurialmunkey.zip')
+    if not _download(REPO_ZIP_URL, zpath):
+        return False
+
+    stage = os.path.join(TEMP, 'aether_repo')
+    if not _extract(zpath, stage):
+        return False
+
+    src = os.path.join(stage, REPO_ID)
+    if not os.path.isdir(src):
+        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                            'De repository-zip heeft een onbekende inhoud.')
+        return False
+
+    dst = os.path.join(ADDONS, REPO_ID)
+    if os.path.isdir(dst):
+        shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+
+    if not _wait_known(REPO_ID):
+        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                            'Kodi ziet de repository nog niet. Herstart Kodi '
+                            'en probeer het opnieuw.')
+        return False
+    _enable(REPO_ID)
+    return True
+
+
+def _install_addon(addon_id):
+    """Installeer een add-on uit een ingeschakelde repository."""
+    if _known(addon_id):
+        _enable(addon_id)
+        return True
+    result = _rpc('Addons.InstallAddon', {'addonid': addon_id, 'wait': True})
+    if _error(result):
+        return False
+    return _wait_known(addon_id)
+
+
+def _apply_config():
+    """Kopieer de build-instellingen naar het Kodi-profiel."""
+    zpath = os.path.join(ADDON_PATH, 'resources', CONFIG_ZIP)
+    if not os.path.isfile(zpath):
+        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                            'Het build-pakket ontbreekt (%s).' % CONFIG_ZIP)
+        return False
+
+    stage = os.path.join(TEMP, 'aether_config')
+    if not _extract(zpath, stage):
+        return False
+
+    copied = 0
+    for root, _dirs, files in os.walk(stage):
+        for name in files:
+            src = os.path.join(root, name)
+            rel = os.path.relpath(src, stage)
+            dst = os.path.join(USERDATA, rel)
+            parent = os.path.dirname(dst)
+            if parent and not os.path.isdir(parent):
+                os.makedirs(parent)
+            try:
+                shutil.copyfile(src, dst)
+                copied += 1
+            except Exception as exc:
+                xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                                    'Kopieeren mislukt (%s):\n%s' % (rel, exc))
+                return False
+    return copied > 0
+
+
+def install(silent=False):
+    """Volledige installatie: skin, add-ons en Nederlandse build-instellingen."""
+    if not silent:
+        if not xbmcgui.Dialog().yesno(
+                'Holtenbronx Wizard',
+                'Aether-build (Arctic Fuse 3) installeren?',
+                'De skin en benodigde add-ons worden geinstalleerd en de '
+                'Nederlandse menu-indeling wordt toegepast.'):
+            return
+
+    progress = xbmcgui.DialogProgress()
+    progress.create('Holtenbronx Wizard', 'Voorbereiden...')
+
+    try:
+        progress.update(10, 'Repository controleren...')
+        if not _install_repo():
+            progress.close()
+            return
+
+        total = len(NEEDED)
+        for index, addon_id in enumerate(NEEDED, 1):
+            pct = 10 + int(index * 60.0 / total)
+            progress.update(pct, 'Installeren: %s' % addon_id)
+            if progress.iscanceled():
+                progress.close()
+                return
+            if not _install_addon(addon_id):
+                progress.close()
+                xbmcgui.Dialog().ok(
+                    'Holtenbronx Wizard',
+                    'Add-on %s kon niet worden geinstalleerd.' % addon_id,
+                    'Controleer je internetverbinding en probeer het opnieuw.')
+                return
+
+        progress.update(75, 'Build-instellingen toepassen...')
+        if not _apply_config():
+            progress.close()
+            return
+
+        progress.update(88, 'Add-ons inschakelen...')
+        for addon_id in NEEDED:
+            _enable(addon_id)
+        _enable(REPO_ID)
+
+        progress.update(95, 'Skin activeren...')
+        result = _rpc('Settings.SetSettingValue',
+                      {'setting': 'lookandfeel.skin', 'value': SKIN_ID})
+        if _error(result):
+            progress.close()
+            xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                                'De skin is geinstalleerd maar kon niet worden '
+                                'geactiveerd.',
+                                _error(result))
+            return
+
+        progress.close()
+        _reload_skin()
+        if silent:
+            return
+        if xbmcgui.Dialog().yesno('Holtenbronx Wizard',
+                                  'Aether-build staat klaar.',
+                                  'Kodi nu herstarten om alles netjes te laden?'):
+            xbmc.executebuiltin('RestartApp')
+    except Exception as exc:
+        try:
+            progress.close()
+        except Exception:
+            pass
+        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                            'Onverwachte fout tijdens de installatie:\n%s' % exc)
+
+
+def restore():
+    """Alleen de Nederlandse menu-indeling en huidige skin opnieuw toepassen."""
+    if not _known(SKIN_ID):
+        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                            'De Arctic Fuse 3-skin is nog niet geinstalleerd.',
+                            'Kies eerst: Aether-build installeren.')
+        return
+    if not _apply_config():
+        return
+    _rpc('Settings.SetSettingValue',
+         {'setting': 'lookandfeel.skin', 'value': SKIN_ID})
+    _reload_skin()
+    xbmcgui.Dialog().notification('Holtenbronx Wizard',
+                                  'Menu en instellingen hersteld',
+                                  xbmcgui.NOTIFICATION_INFO, 4000)

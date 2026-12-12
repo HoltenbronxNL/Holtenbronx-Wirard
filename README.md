@@ -29,7 +29,7 @@ De NOVA-build is een kant-en-klare, Nederlandstalige Kodi-omgeving voor IPTV:
 
 Werkt op Windows, Android/TV en Xbox. Xstraem installeer je op dezelfde manier via de repository.
 
-> Liever losse zip? Gebruik `plugin.program.novawizard-1.0.0.zip` hierboven.
+> Liever losse zip? Gebruik `plugin.program.novawizard-1.3.0.zip` hierboven.
 
 ## De build-zip
 
@@ -64,8 +64,26 @@ plugin.program.novawizard/
 │       ├── maintenance.py     (onderhoud)
 │       └── wizard.py          (menu)
 ├── build/nova-build.zip               (de NOVA-build)
-└── plugin.program.novawizard-1.0.0.zip  (installeerbare wizard)
+└── plugin.program.novawizard-1.3.0.zip  (installeerbare wizard)
 ```
+
+## Nieuw in 1.3.0: de Aether-build (Arctic Fuse 3)
+
+Naast NOVA kan de wizard nu de **Aether-build** plaatsen. Dat is een volledig
+Nederlandse Kodi 22-build op de skin **Arctic Fuse 3**:
+
+- spotlight met fanart, clearlogo, beoordeling en speelduur
+- rij met Trending films, Trending series en populaire films (TMDb)
+- menu: **Start · Live-tv · Films · Series · Muziek · Agenda · Add-ons**
+- alle skinteksten, widgetnamen en menulabels in het Nederlands
+
+Kies in de wizard: **Aether-build installeren (Arctic Fuse 3)**.
+De wizard plaatst de skin met de benodigde add-ons uit de officiële
+jurialmunkey-repository en past daarna de Nederlandse indeling toe.
+Met **Menu en instellingen herstellen** zet je de indeling later opnieuw.
+
+De build bevat geen zenders, streams of accountgegevens. Live-tv en de
+programmagids stel je in met je eigen provider (bijvoorbeeld via Xstraem).
 
 ## Licentie
 
