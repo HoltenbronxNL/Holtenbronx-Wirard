@@ -23,6 +23,7 @@ import aether
 
 ADDON_ID = 'plugin.program.novawizard'
 DEFAULT_BASE = 'https://holtenbronxnl.github.io/Holtenbronx-Wizard/kodi/'
+RAW_BASE = 'https://raw.githubusercontent.com/HoltenbronxNL/Holtenbronx-Wizard/main/kodi/'
 USER_AGENT = 'Holtenbronx-Wizard/1.4'
 CHECK_INTERVAL = 6 * 3600
 START_DELAY = 45 * 1000
@@ -81,6 +82,18 @@ def fetch_text(url, timeout=30):
     return fetch(url, timeout).decode('utf-8', 'replace')
 
 
+def fetch_feed(name):
+    """Lees de updatefeed; val terug op raw.githubusercontent als Pages achterloopt."""
+    primary = base_url()
+    try:
+        return fetch_text(primary + name)
+    except Exception as exc:
+        if primary.rstrip('/') != RAW_BASE.rstrip('/'):
+            log('primaire feed %s faalde (%s); probeer raw-mirror' % (name, exc))
+            return fetch_text(RAW_BASE + name)
+        raise
+
+
 def download(url, dest):
     tmp = dest + '.part'
     try:
@@ -97,6 +110,17 @@ def download(url, dest):
         except OSError:
             pass
         return False
+
+
+def download_with_fallback(url, dest):
+    if download(url, dest):
+        return True
+    mirror = url.replace(
+        'holtenbronxnl.github.io/Holtenbronx-Wizard/',
+        'raw.githubusercontent.com/HoltenbronxNL/Holtenbronx-Wizard/main/')
+    if mirror != url:
+        return download(mirror, dest)
+    return False
 
 
 def extract(zpath, stage):
@@ -116,7 +140,7 @@ def installed_version():
 
 
 def remote_wizard_version():
-    text = fetch_text(base_url() + 'addons.xml')
+    text = fetch_feed('addons.xml')
     match = re.search(r'<addon id="%s"[^>]*version="([^"]+)"' % ADDON_ID, text)
     if not match:
         raise ValueError('wizard ontbreekt in addons.xml')
@@ -138,7 +162,7 @@ def check_wizard(dry_run=False, current=None):
 
     url = base_url() + '%s/%s-%s.zip' % (ADDON_ID, ADDON_ID, remote)
     zpath = os.path.join(TEMP, 'holtenbronx-wizard-update.zip')
-    if not download(url, zpath):
+    if not download_with_fallback(url, zpath):
         return False
 
     stage = os.path.join(TEMP, 'holtenbronx-wizard-update')
@@ -166,7 +190,7 @@ def config_version():
 
 def check_config(dry_run=False, current=None):
     """Controleer en installeer zo nodig nieuwe Aether-instellingen."""
-    data = json.loads(fetch_text(base_url() + 'aether.json'))
+    data = json.loads(fetch_feed('aether.json'))
     remote = str(data['version'])
     current = current or config_version()
     if not newer(remote, current):
@@ -179,7 +203,7 @@ def check_config(dry_run=False, current=None):
         return True
 
     zpath = os.path.join(TEMP, 'aether-config-update.zip')
-    if not download(data['url'], zpath):
+    if not download_with_fallback(data['url'], zpath):
         return False
 
     # Laat de bestaande restore-logica het pakket veilig uitpakken en toepassen.
