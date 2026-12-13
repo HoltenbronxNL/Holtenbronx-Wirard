@@ -4,7 +4,7 @@ Eén klik en Kodi staat klaar. De wizard installeert een complete Kodi 22-build 
 voert onderhoud uit. Er zitten **geen** zenders, streams of accountgegevens in de
 build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
-**Laatste release: [v1.3.3](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.3.3)**
+**Laatste release: [v1.4.4](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.4.4)**
 ([downloads](#downloaden) · [controlegetallen](SHA256SUMS.txt))
 
 ![Aether: spotlight met fanart, beoordeling en speelduur](docs/aether-spotlight.png)
@@ -34,10 +34,10 @@ build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
 | Bestand | Wat het is | Download |
 |---|---|---|
-| Repository 1.1.2 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/repository.holtenbronx-1.1.2.zip) |
-| Wizard 1.3.3 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/plugin.program.novawizard-1.3.3.zip) |
-| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/nova-build.zip) |
-| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.3.3/aether-config.zip) |
+| Repository 1.1.2 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/repository.holtenbronx-1.1.2.zip) |
+| Wizard 1.4.4 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/plugin.program.novawizard-1.4.4.zip) |
+| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/nova-build.zip) |
+| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/aether-config.zip) |
 
 **Controle:** vergelijk je download met `SHA256SUMS.txt`.
 In PowerShell: `Get-FileHash bestand.zip -Algorithm SHA256`.
@@ -46,18 +46,18 @@ In PowerShell: `Get-FileHash bestand.zip -Algorithm SHA256`.
 
 ### 1. Repository
 
-Installeer `repository.holtenbronx-1.1.0.zip` (Kodi → Add-ons → Installeren vanuit zip).
+Installeer `repository.holtenbronx-1.1.2.zip` (Kodi → Add-ons → Installeren vanuit zip).
 
-> Heb je nog `repository.holtenbronx-1.0.0`? Verwijder die eerst. Die versie
-> gebruikt het oude repo-schema en wordt door Kodi 22 geweigerd, waardoor de
-> wizard niet verschijnt.
+> Heb je nog `repository.holtenbronx-1.0.0`, `1.1.0` of `1.1.1`? Verwijder die
+> eerst. Die versies gebruiken het oude repo-schema en worden door Kodi 22
+> geweigerd, waardoor de wizard niet verschijnt.
 
 ### 2. Wizard
 
 Add-ons → Installeren vanuit repository → **Holtenbronx Repository** →
 Programma-add-ons → **Holtenbronx Wizard**.
 
-Liever direct: installeer `plugin.program.novawizard-1.3.3.zip`.
+Liever direct: installeer `plugin.program.novawizard-1.4.4.zip`.
 
 ### 3. Build plaatsen
 
@@ -70,6 +70,29 @@ Open de wizard en kies **Aether-build installeren (Arctic Fuse 3)** of
 4. zet de skin actief en herlaadt Kodi.
 
 Daarna: **Menu en instellingen herstellen** als je de indeling ooit terug wilt.
+
+## Automatisch installeren en bijwerken
+
+De wizard draait een lichte achtergronddienst:
+
+- ontbreekt de Aether-skin, dan installeert de wizard de build automatisch;
+- elke 6 uur wordt gecontroleerd op een nieuwe wizardversie en nieuwe
+  build-instellingen;
+- alleen bij een echte versieverhoging wordt iets aangepast;
+- de controle start pas 45 seconden na het opstarten en gebruikt geen
+  blokkerende vensters.
+
+Handmatig controleren kan met **Nu controleren op updates** in het menu.
+
+## Fresh install
+
+**Fresh install (schone installatie)** verwijdert alleen de build en zet die
+volledig opnieuw neer:
+
+- eerst wordt een back-up gemaakt in `backups/holtenbronx`;
+- je IPTV-account, mediabibliotheek, bronnen en Xstraem-instellingen blijven
+  behouden;
+- daarna start Kodi automatisch opnieuw, zodat de schone build direct laadt.
 
 ## Wat zit er in de build?
 
@@ -84,6 +107,8 @@ Daarna: **Menu en instellingen herstellen** als je de indeling ooit terug wilt.
 ## Onderhoud
 
 - **Menu en instellingen herstellen** – zet de Nederlandse indeling terug
+- **Fresh install** – build schoon opnieuw plaatsen (back-up wordt gemaakt)
+- **Nu controleren op updates** – direct wizard en build bijwerken
 - **Onderhoud** – pakketten, thumbnails en cache opruimen
 
 ## Structuur
@@ -91,15 +116,17 @@ Daarna: **Menu en instellingen herstellen** als je de indeling ooit terug wilt.
 ```
 addon.xml                          wizard-definitie (plugin.program.novawizard)
 default.py                         startpunt, ook met ?action=install|restore
-resources/lib/aether.py            Aether-build installeren en herstellen
+resources/lib/aether.py            Aether-build installeren, herstellen en fresh install
+resources/lib/updater.py           automatische installatie en updates
 resources/lib/installer.py         NOVA-build installeren
 resources/lib/maintenance.py       onderhoud
 resources/lib/wizard.py            menu
+service.py                         achtergronddienst (start bij inloggen)
 resources/aether-config.zip        Nederlandse build-instellingen
 build/aether-config.zip            idem, publiek downloadbaar
 build/nova-build.zip               volledige NOVA-build
 repo/                              addons.xml + md5 + zip-bestanden
-repository.holtenbronx/            repository-add-on (1.1.0)
+repository.holtenbronx/            repository-add-on (1.1.2)
 docs/                              screenshots
 SHA256SUMS.txt                     controlegetallen van de downloads
 ```
@@ -109,7 +136,10 @@ SHA256SUMS.txt                     controlegetallen van de downloads
 ```
 plugin://plugin.program.novawizard/?action=install
 plugin://plugin.program.novawizard/?action=install&silent=1
+plugin://plugin.program.novawizard/?action=fresh
+plugin://plugin.program.novawizard/?action=fresh&silent=1
 plugin://plugin.program.novawizard/?action=restore
+plugin://plugin.program.novawizard/?action=update
 ```
 
 ## Licentie
@@ -118,7 +148,13 @@ GPL-3.0. Zie `LICENSE`.
 
 ## Wijzigingen
 
-- **1.3.3** - Aether-installatie betrouwbaar: pakketten worden rechtstreeks gedownload en uitgepakt, geen installatiefouten meer op een verse Kodi
+- **1.4.4** – Fresh install-knop in de wizard: back-up, build schoon opnieuw plaatsen en Kodi automatisch herstarten; IPTV-account en mediabronnen blijven behouden
+- **1.4.3** – automatische updates pakken altijd de nieuwste feed, ook als GitHub Pages verouderd is
+- **1.4.2** – terugval op raw.githubusercontent voor updates
+- **1.4.1** – kleine correcties in de updatecontrole
+- **1.4.0** – automatisch installeren en bijwerken via achtergronddienst; lichtere startschermen zonder lege rijen en zonder agendafouten
+
+- **1.3.3** – Aether-installatie betrouwbaar: pakketten worden rechtstreeks gedownload en uitgepakt, geen installatiefouten meer op een verse Kodi
 
 - **1.3.2** – versie zichtbaar in de titel en in het Over-scherm
 - **1.3.1** – repository werkt op Kodi 22 (nieuw `dir`-schema); wizard

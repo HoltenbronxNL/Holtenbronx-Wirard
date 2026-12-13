@@ -1,15 +1,62 @@
-<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Holtenbronx Wizard</title></head><body>
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holtenbronx Wizard</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; background: #111318; color: #e8eaf0; line-height: 1.6; }
+  h1 { margin-bottom: 4px; }
+  h2 { margin-top: 32px; border-bottom: 1px solid #2a2e39; padding-bottom: 6px; }
+  a { color: #7cc4ff; }
+  code { background: #1c2028; padding: 2px 6px; border-radius: 4px; }
+  .muted { color: #9aa3b2; }
+  .card { background: #1a1e26; border: 1px solid #2a2e39; border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+  ol li, ul li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
 <h1>Holtenbronx Wizard</h1>
-<p>Volledig Nederlandse Kodi 22-build (Aether met Arctic Fuse 3, en NOVA). Geen zenders of streams in het pakket; die stel je zelf in.</p>
+<p class="muted">Complete Kodi 22-build met Arctic Fuse 3, volledig Nederlands, plus IPTV en EPG via je eigen provider.</p>
+
+<div class="card">
+  <strong>Laatste versie: 1.4.4</strong><br>
+  <span class="muted">Fresh install-knop, automatische installatie en automatische updates.</span>
+</div>
+
 <h2>Installeren</h2>
 <ol>
-<li>Download <a href="repository.holtenbronx-1.1.2.zip">repository.holtenbronx-1.1.2.zip</a> en installeer hem in Kodi (Add-ons → Install from zip).</li>
-<li>Installeren vanuit repository → Holtenbronx Repository → Programma-add-ons → Holtenbronx Wizard.</li>
-<li>Wizard openen → Aether-build installeren (Arctic Fuse 3).</li>
+  <li>Download <a href="https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/repository.holtenbronx-1.1.2.zip">repository.holtenbronx-1.1.2.zip</a>.</li>
+  <li>Kodi → Add-ons → Installeren vanuit zip-bestand → kies de repository-zip.</li>
+  <li>Add-ons → Installeren vanuit repository → <strong>Holtenbronx Repository</strong> → Programma-add-ons → <strong>Holtenbronx Wizard</strong>.</li>
+  <li>Open de wizard en kies <strong>Aether-build installeren (Arctic Fuse 3)</strong>.</li>
 </ol>
-<h2>Bestanden</h2>
-<a href="repository.holtenbronx-1.1.2.zip">repository.holtenbronx-1.1.2.zip</a><br>
-<a href="plugin.program.novawizard-1.4.2.zip">plugin.program.novawizard-1.4.2.zip</a><br>
-<a href="kodi/">kodi/ (addons.xml voor Kodi)</a><br>
-<a href="https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.3.2">Release v1.3.2 op GitHub</a>
-</body></html>
+<p>Heb je nog repository 1.0.0, 1.1.0 of 1.1.1? Verwijder die eerst; Kodi 22 weigert het oude schema.</p>
+
+<h2>Fresh install</h2>
+<p>In het wizardmenu staat <strong>Fresh install (schone installatie)</strong>. Die maakt eerst een back-up, verwijdert alleen de build en zet hem volledig opnieuw neer. Je IPTV-account, mediabibliotheek, bronnen en Xstraem-instellingen blijven behouden. Kodi herstart daarna automatisch.</p>
+
+<h2>Automatisch bijwerken</h2>
+<p>De wizard controleert elke 6 uur op een nieuwe versie en werkt zichzelf en de build-instellingen bij. Je kunt ook handmatig kiezen voor <strong>Nu controleren op updates</strong>.</p>
+
+<h2>Updates zonder menu</h2>
+<p>De updatebron voor Kodi is:</p>
+<p><code>https://holtenbronxnl.github.io/Holtenbronx-Wizard/kodi/</code></p>
+<p>De alias <code>https://holtenbronxnl.github.io/Holtenbronx-Wirard/kodi/</code> bevat dezelfde bestanden.</p>
+
+<h2>Downloads</h2>
+<ul>
+  <li><a href="https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/repository.holtenbronx-1.1.2.zip">repository.holtenbronx-1.1.2.zip</a></li>
+  <li><a href="plugin.program.novawizard-1.4.4.zip">plugin.program.novawizard-1.4.4.zip</a></li>
+  <li><a href="https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/nova-build.zip">nova-build.zip</a></li>
+  <li><a href="https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/aether-config.zip">aether-config.zip</a></li>
+</ul>
+<p>Controleer je download met <a href="SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+
+<h2>Release</h2>
+<p><a href="https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.4.4">Release v1.4.4 op GitHub</a></p>
+
+<p class="muted">De build bevat geen zenders, streams of accountgegevens. Die stel je zelf in.</p>
+</body>
+</html>

@@ -41,6 +41,8 @@ def main():
     action = params.get('action')
     if action == 'install':
         aether.install(silent=params.get('silent') == '1')
+    elif action == 'fresh':
+        aether.fresh_install(silent=params.get('silent') == '1')
     elif action == 'restore':
         aether.restore()
     elif action == 'update':

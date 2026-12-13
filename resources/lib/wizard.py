@@ -24,6 +24,7 @@ def run():
     d = xbmcgui.Dialog()
     items = [
         'Aether-build installeren (Arctic Fuse 3)',
+        'Fresh install (schone installatie)',
         'Menu en instellingen herstellen',
         'Nu controleren op updates',
         '%s-build installeren' % BUILD_NAME,
@@ -37,12 +38,14 @@ def run():
         if c == 0:
             aether.install()
         elif c == 1:
-            aether.restore()
+            aether.fresh_install()
         elif c == 2:
-            updater.update_once()
+            aether.restore()
         elif c == 3:
-            installer.install()
+            updater.update_once()
         elif c == 4:
-            maintenance.menu()
+            installer.install()
         elif c == 5:
+            maintenance.menu()
+        elif c == 6:
             _about()

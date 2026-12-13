@@ -121,6 +121,11 @@ def _known(addon_id):
     return bool(r.get('result', {}).get('addon'))
 
 
+def _on_disk(addon_id):
+    """Controleer of de add-on echt op schijf staat (niet alleen in de DB)."""
+    return os.path.isfile(os.path.join(ADDONS, addon_id, 'addon.xml'))
+
+
 def _wait_known(addon_id, tries=40):
     for _ in range(tries):
         if _known(addon_id):
@@ -175,9 +180,9 @@ def _extract(zpath, dest):
         return False
 
 
-def _install_repo():
+def _install_repo(force=False):
     """Zorg dat de jurialmunkey-repository in Kodi staat."""
-    if _known(REPO_ID):
+    if not force and _on_disk(REPO_ID) and _known(REPO_ID):
         _enable(REPO_ID)
         return True
 
@@ -198,7 +203,7 @@ def _install_repo():
     dst = os.path.join(ADDONS, REPO_ID)
     if os.path.isdir(dst):
         shutil.rmtree(dst, ignore_errors=True)
-    shutil.copytree(src, dst)
+    shutil.copytree(src, dst, dirs_exist_ok=True)
 
     if not _wait_known(REPO_ID):
         _error_box('Holtenbronx Wizard',
@@ -235,15 +240,21 @@ def _install_package(addon_id, url):
     dst = os.path.join(ADDONS, addon_id)
     if os.path.isdir(dst):
         shutil.rmtree(dst, ignore_errors=True)
-    shutil.copytree(src, dst)
+    shutil.copytree(src, dst, dirs_exist_ok=True)
     return _wait_known(addon_id)
 
 
-def _install_addon(addon_id):
+def _install_addon(addon_id, force=False):
     """Installeer een add-on uit de vaste pakketlijst, of schakel hem in."""
-    if _known(addon_id):
-        _enable(addon_id)
-        return True
+    if not force and _on_disk(addon_id):
+        if _known(addon_id):
+            _enable(addon_id)
+            return True
+        # Wel op schijf, nog niet in de database (bijv. na een handmatige kopie).
+        xbmc.executebuiltin('UpdateLocalAddons')
+        if _wait_known(addon_id, tries=20):
+            _enable(addon_id)
+            return True
     urls = dict(PACKAGES)
     if addon_id not in urls:
         return False
@@ -284,8 +295,12 @@ def _apply_config():
     return copied > 0
 
 
-def install(silent=False):
-    """Volledige installatie: skin, add-ons en Nederlandse build-instellingen."""
+def install(silent=False, force=False):
+    """Volledige installatie: skin, add-ons en Nederlandse build-instellingen.
+
+    Met force=True worden alle pakketten opnieuw uitgepakt, ook als Kodi ze
+    nog als geinstalleerd beschouwt. Dat is nodig na een schone installatie.
+    """
     global QUIET
     QUIET = bool(silent)
     if not silent:
@@ -301,7 +316,7 @@ def install(silent=False):
 
     try:
         progress.update(10, 'Repository controleren...')
-        if not _install_repo():
+        if not _install_repo(force=force):
             progress.close()
             return
 
@@ -309,10 +324,10 @@ def install(silent=False):
         for index, addon_id in enumerate(NEEDED, 1):
             pct = 10 + int(index * 60.0 / total)
             progress.update(pct, 'Installeren: %s' % addon_id)
-            if progress.iscanceled():
+            if not silent and progress.iscanceled():
                 progress.close()
                 return
-            if not _install_addon(addon_id):
+            if not _install_addon(addon_id, force=force):
                 progress.close()
                 _error_box(
                     'Holtenbronx Wizard',
@@ -354,8 +369,12 @@ def install(silent=False):
             progress.close()
         except Exception:
             pass
+        import traceback
+        xbmc.log('[Holtenbronx Wizard] installatiefout: %s\n%s' % (exc, traceback.format_exc()), xbmc.LOGERROR)
         _error_box('Holtenbronx Wizard',
                    'Onverwachte fout tijdens de installatie:\n%s' % exc)
+    finally:
+        QUIET = False
 
 
 def restore():
@@ -373,3 +392,93 @@ def restore():
     xbmcgui.Dialog().notification('Holtenbronx Wizard',
                                   'Menu en instellingen hersteld',
                                   xbmcgui.NOTIFICATION_INFO, 4000)
+
+
+def _backup_build():
+    """Maak een kleine back-up van alleen de build-instellingen (geen accounts)."""
+    import datetime
+
+    folder = xbmcvfs.translatePath('special://home/backups/holtenbronx')
+    os.makedirs(folder, exist_ok=True)
+    name = 'aether-backup-%s.zip' % datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    zpath = os.path.join(folder, name)
+    roots = (
+        os.path.join(USERDATA, 'addon_data', 'skin.arctic.fuse.3'),
+        os.path.join(USERDATA, 'addon_data', 'script.skinvariables'),
+    )
+    with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as zf:
+        for root in roots:
+            if not os.path.isdir(root):
+                continue
+            for path, _dirs, files in os.walk(root):
+                for filename in files:
+                    full = os.path.join(path, filename)
+                    arc = os.path.relpath(full, USERDATA).replace(os.sep, '/')
+                    zf.write(full, arc)
+    return zpath
+
+
+def fresh_install(silent=False):
+    """Verwijder alleen de build en installeer die daarna volledig opnieuw.
+
+    Xstraem, je provideraccount, je mediabibliotheek en je bronnen blijven
+    behouden. Vooraf wordt een back-up van de build-instellingen gemaakt.
+    """
+    if not silent:
+        choice = xbmcgui.Dialog().yesno(
+            'Holtenbronx Wizard - Fresh install',
+            'De build wordt eerst verwijderd en daarna opnieuw geinstalleerd.',
+            'Er wordt een back-up gemaakt. Je IPTV-account, mediabibliotheek '
+            'en bronnen blijven behouden. Doorgaan?')
+        if not choice:
+            return
+
+    try:
+        backup = _backup_build()
+    except Exception as exc:
+        _error_box('Holtenbronx Wizard', 'Back-up maken mislukt:\n%s' % exc)
+        return
+
+    # Schakel terug naar de standaardskin en wacht tot die echt actief is,
+    # zodat de oude build veilig verwijderd kan worden.
+    _rpc('Settings.SetSettingValue',
+         {'setting': 'lookandfeel.skin', 'value': 'skin.estuary'})
+    xbmc.executebuiltin('ReloadSkin()')
+    for _ in range(20):
+        xbmc.sleep(500)
+        current = _rpc('Settings.GetSettingValue',
+                       {'setting': 'lookandfeel.skin'})
+        if current.get('result', {}).get('value') == 'skin.estuary':
+            break
+    xbmc.sleep(1000)
+
+    for addon_id, _url in PACKAGES:
+        target = os.path.join(ADDONS, addon_id)
+        if os.path.isdir(target):
+            shutil.rmtree(target, ignore_errors=True)
+    for relative in ('addon_data/skin.arctic.fuse.3',
+                     'addon_data/script.skinvariables'):
+        target = os.path.join(USERDATA, relative)
+        if os.path.isdir(target):
+            shutil.rmtree(target, ignore_errors=True)
+
+    # Laat Kodi de verwijderde mappen vergeten; anders slaat de installatie
+    # ze over omdat de add-on-database ze nog kent.
+    xbmc.executebuiltin('UpdateLocalAddons')
+    xbmc.sleep(1500)
+
+    # De gewone installatie zet alle pakketten weer terug en activeert de skin.
+    install(silent=True, force=True)
+
+    if silent:
+        return
+
+    # Kodi kan een skin die tijdens dezelfde sessie opnieuw is geplaatst niet
+    # altijd direct laden en valt dan terug op Estuary. Een herstart lost dat
+    # op; de skinkeuze staat al opgeslagen.
+    xbmcgui.Dialog().ok(
+        'Holtenbronx Wizard',
+        'De schone installatie is klaar.',
+        'Kodi wordt nu herstart om de build te laden. Back-up: %s' % backup)
+    xbmc.executebuiltin('RestartApp')
+
