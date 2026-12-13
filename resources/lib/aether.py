@@ -94,6 +94,89 @@ def _reload_skin():
     xbmc.executebuiltin('AlarmClock(holtenbronxreload,ReloadSkin(),00:02,silent)')
 
 
+def _kodi_executable():
+    """Pad naar de Kodi-applicatie, of None als dat niet te bepalen is."""
+    if os.name != 'nt':
+        return None
+    path = os.path.join(xbmcvfs.translatePath('special://xbmc/'), 'kodi.exe')
+    return path if os.path.isfile(path) else None
+
+
+def _ps_quote(value):
+    """Zet een pad veilig tussen enkele aanhalingstekens voor PowerShell."""
+    return "'%s'" % value.replace("'", "''")
+
+
+def _restart_helper(executable):
+    """Schrijf helpers die na het afsluiten de skinkeuze herstellen en starten.
+
+    Kodi valt tijdens dezelfde sessie terug op Estuary als de skin opnieuw is
+    geplaatst en schrijft die terugval bij het afsluiten naar guisettings.xml.
+    De helper wacht daarom tot Kodi weg is, zet de skinkeuze goed en start Kodi
+    daarna opnieuw.
+    """
+    gui = os.path.join(USERDATA, 'guisettings.xml')
+    ps1 = os.path.join(TEMP, 'holtenbronx-restart.ps1')
+    ps_lines = [
+        "$ErrorActionPreference = 'Stop'",
+        "$gui = %s" % _ps_quote(gui),
+        "$text = [IO.File]::ReadAllText($gui)",
+        "$pattern = '<setting id=\"lookandfeel\\.skin\"[^>]*>[^<]*</setting>'",
+        "$value = '<setting id=\"lookandfeel.skin\">%s</setting>'" % SKIN_ID,
+        "[IO.File]::WriteAllText($gui, [regex]::Replace($text, $pattern, $value))",
+        "Start-Process -FilePath %s -WorkingDirectory %s" % (
+            _ps_quote(executable), _ps_quote(os.path.dirname(executable))),
+    ]
+    with open(ps1, 'w', encoding='utf-8-sig') as handle:
+        handle.write('\r\n'.join(ps_lines) + '\r\n')
+
+    cmd = os.path.join(TEMP, 'holtenbronx-restart.cmd')
+    cmd_lines = [
+        '@echo off',
+        # ping werkt, anders dan timeout, ook zonder console.
+        'ping -n 12 127.0.0.1 >nul',
+        'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%s"' % ps1,
+    ]
+    try:
+        encoding = 'mbcs'
+        with open(cmd, 'w', encoding=encoding, newline='\r\n') as handle:
+            handle.write('\r\n'.join(cmd_lines) + '\r\n')
+    except UnicodeError:
+        with open(cmd, 'w', encoding='utf-8', newline='\r\n') as handle:
+            handle.write('\r\n'.join(cmd_lines) + '\r\n')
+    return cmd
+
+
+def restart_kodi():
+    """Herstart Kodi betrouwbaar na een geslaagde installatie.
+
+    Kodi's eigen RestartApp sluit het programma soms af zonder het opnieuw te
+    starten. Op Windows neemt daarom eerst een losse helper over: die wacht tot
+    Kodi echt afgesloten is, zet de skinkeuze goed en start Kodi opnieuw.
+    Lukt dat niet, dan volgt een terugval op RestartApp.
+    """
+    executable = _kodi_executable()
+    if executable:
+        try:
+            import subprocess
+
+            flags = 0
+            if hasattr(subprocess, 'DETACHED_PROCESS'):
+                flags = (subprocess.DETACHED_PROCESS |
+                         subprocess.CREATE_NEW_PROCESS_GROUP)
+            helper = _restart_helper(executable)
+            subprocess.Popen('"%s"' % helper, shell=True,
+                             creationflags=flags)
+            xbmc.sleep(500)
+            xbmc.executebuiltin('Quit')
+            return True
+        except Exception as exc:
+            xbmc.log('[Holtenbronx Wizard] herstart mislukt: %s' % exc,
+                     xbmc.LOGWARNING)
+    xbmc.executebuiltin('RestartApp')
+    return False
+
+
 def _rpc(method, params=None):
     """Kleine JSON-RPC helper die nooit een exception doorlaat."""
     import json
@@ -363,7 +446,7 @@ def install(silent=False, force=False):
         if xbmcgui.Dialog().yesno('Holtenbronx Wizard',
                                   'Aether-build staat klaar.',
                                   'Kodi nu herstarten om alles netjes te laden?'):
-            xbmc.executebuiltin('RestartApp')
+            restart_kodi()
     except Exception as exc:
         try:
             progress.close()
@@ -470,6 +553,12 @@ def fresh_install(silent=False):
     # De gewone installatie zet alle pakketten weer terug en activeert de skin.
     install(silent=True, force=True)
 
+    if not _known(SKIN_ID):
+        _error_box('Holtenbronx Wizard',
+                   'De schone installatie is niet volledig gelukt.',
+                   'Controleer je internetverbinding en probeer het opnieuw.')
+        return
+
     if silent:
         return
 
@@ -480,5 +569,5 @@ def fresh_install(silent=False):
         'Holtenbronx Wizard',
         'De schone installatie is klaar.',
         'Kodi wordt nu herstart om de build te laden. Back-up: %s' % backup)
-    xbmc.executebuiltin('RestartApp')
+    restart_kodi()
 

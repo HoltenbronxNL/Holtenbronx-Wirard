@@ -4,7 +4,7 @@ Eén klik en Kodi staat klaar. De wizard installeert een complete Kodi 22-build 
 voert onderhoud uit. Er zitten **geen** zenders, streams of accountgegevens in de
 build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
-**Laatste release: [v1.4.4](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.4.4)**
+**Laatste release: [v1.4.5](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.4.5)**
 ([downloads](#downloaden) · [controlegetallen](SHA256SUMS.txt))
 
 ![Aether: spotlight met fanart, beoordeling en speelduur](docs/aether-spotlight.png)
@@ -34,10 +34,10 @@ build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
 | Bestand | Wat het is | Download |
 |---|---|---|
-| Repository 1.1.2 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/repository.holtenbronx-1.1.2.zip) |
-| Wizard 1.4.4 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/plugin.program.novawizard-1.4.4.zip) |
-| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/nova-build.zip) |
-| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.4/aether-config.zip) |
+| Repository 1.1.2 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/repository.holtenbronx-1.1.2.zip) |
+| Wizard 1.4.5 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/plugin.program.novawizard-1.4.5.zip) |
+| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/nova-build.zip) |
+| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/aether-config.zip) |
 
 **Controle:** vergelijk je download met `SHA256SUMS.txt`.
 In PowerShell: `Get-FileHash bestand.zip -Algorithm SHA256`.
@@ -57,7 +57,7 @@ Installeer `repository.holtenbronx-1.1.2.zip` (Kodi → Add-ons → Installeren 
 Add-ons → Installeren vanuit repository → **Holtenbronx Repository** →
 Programma-add-ons → **Holtenbronx Wizard**.
 
-Liever direct: installeer `plugin.program.novawizard-1.4.4.zip`.
+Liever direct: installeer `plugin.program.novawizard-1.4.5.zip`.
 
 ### 3. Build plaatsen
 
@@ -148,6 +148,7 @@ GPL-3.0. Zie `LICENSE`.
 
 ## Wijzigingen
 
+- **1.4.5** - herstart na een automatische build-installatie gebeurt nu betrouwbaar: Kodi sluit af en wordt door een kleine helper opnieuw gestart, zodat de skin direct goed laadt
 - **1.4.4** – Fresh install-knop in de wizard: back-up, build schoon opnieuw plaatsen en Kodi automatisch herstarten; IPTV-account en mediabronnen blijven behouden
 - **1.4.3** – automatische updates pakken altijd de nieuwste feed, ook als GitHub Pages verouderd is
 - **1.4.2** – terugval op raw.githubusercontent voor updates

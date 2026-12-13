@@ -24,6 +24,11 @@
           <default>true</default>
           <control type="toggle"/>
         </setting>
+        <setting id="auto_restart" type="boolean" label="Kodi automatisch herstarten na een automatische build-installatie">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
         <setting id="update_base_url" type="string" label="Updatebron (addons.xml / aether.json)">
           <level>0</level>
           <default>https://holtenbronxnl.github.io/Holtenbronx-Wizard/kodi/</default>

@@ -252,13 +252,22 @@ def _notify(message):
 def update_once(dry_run=False):
     """Eén controlecyclus. Bij dry_run verandert er niets."""
     updated = False
-    if _bool('auto_install', True) and not aether._known(aether.SKIN_ID):
+    if _bool('auto_install', True) and (not aether._known(aether.SKIN_ID)
+                                        or not aether._on_disk(aether.SKIN_ID)):
         if dry_run:
             log('Aether is nog niet geinstalleerd (dry-run)')
         else:
             log('Aether wordt automatisch geinstalleerd')
             aether.install(silent=True)
             updated = True
+            if aether._known(aether.SKIN_ID):
+                if _bool('auto_restart', True):
+                    _notify('Build geinstalleerd; Kodi herstart om de skin te laden')
+                    xbmc.sleep(3000)
+                    aether.restart_kodi()
+                    return updated
+            else:
+                log('automatische installatie is niet volledig gelukt')
 
     if not _bool('auto_update', True):
         return updated

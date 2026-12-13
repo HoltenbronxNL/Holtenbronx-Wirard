@@ -5,6 +5,8 @@ Ondersteunt ook aanroepen zonder menu, bijvoorbeeld vanuit een snelkoppeling:
   plugin://plugin.program.novawizard/?action=install
   plugin://plugin.program.novawizard/?action=install&silent=1
   plugin://plugin.program.novawizard/?action=restore
+  plugin://plugin.program.novawizard/?action=update
+  plugin://plugin.program.novawizard/?action=restart
 """
 import os
 import sys
@@ -47,6 +49,8 @@ def main():
         aether.restore()
     elif action == 'update':
         updater.update_once(dry_run=params.get('dry_run') == '1')
+    elif action == 'restart':
+        aether.restart_kodi()
     else:
         wizard.run()
     _close_directory()
