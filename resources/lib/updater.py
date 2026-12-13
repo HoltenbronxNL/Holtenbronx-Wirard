@@ -1,0 +1,245 @@
+# -*- coding: utf-8 -*-
+"""Automatische updates voor de Holtenbronx Wizard en de Aether-build.
+
+De updatecontrole draait volledig op de achtergrond, zonder vensters die Kodi
+kunnen blokkeren. Alleen bij een echte nieuwe versie wordt iets aangepast.
+"""
+
+import json
+import os
+import re
+import shutil
+import threading
+import time
+import urllib.request
+import zipfile
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+import xbmcvfs
+
+import aether
+
+ADDON_ID = 'plugin.program.novawizard'
+DEFAULT_BASE = 'https://holtenbronxnl.github.io/Holtenbronx-Wizard/kodi/'
+USER_AGENT = 'Holtenbronx-Wizard/1.4'
+CHECK_INTERVAL = 6 * 3600
+START_DELAY = 45 * 1000
+
+ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo('path')
+TEMP = xbmcvfs.translatePath('special://temp')
+USERDATA = xbmcvfs.translatePath('special://profile')
+CONFIG_VERSION_FILE = os.path.join(USERDATA, 'aether-version.json')
+
+
+def log(message):
+    xbmc.log('[Holtenbronx Wizard] %s' % message, xbmc.LOGINFO)
+
+
+def _setting(name, default=''):
+    try:
+        value = xbmcaddon.Addon(ADDON_ID).getSetting(name)
+        return value if value != '' else default
+    except Exception:
+        return default
+
+
+def _bool(name, default=True):
+    value = _setting(name, '')
+    if value == '':
+        return default
+    return value.lower() == 'true'
+
+
+def base_url():
+    url = _setting('update_base_url', DEFAULT_BASE).strip() or DEFAULT_BASE
+    return url.rstrip('/') + '/'
+
+
+def version_tuple(text):
+    parts = []
+    for part in str(text or '0').replace('-', '.').split('.'):
+        digits = re.match(r'\d+', part)
+        parts.append(int(digits.group(0)) if digits else 0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3])
+
+
+def newer(remote, current):
+    return version_tuple(remote) > version_tuple(current)
+
+
+def fetch(url, timeout=30):
+    request = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+def fetch_text(url, timeout=30):
+    return fetch(url, timeout).decode('utf-8', 'replace')
+
+
+def download(url, dest):
+    tmp = dest + '.part'
+    try:
+        with open(tmp, 'wb') as handle:
+            handle.write(fetch(url, timeout=180))
+        if os.path.getsize(tmp) < 512:
+            raise ValueError('download te klein: %s' % url)
+        shutil.move(tmp, dest)
+        return True
+    except Exception as exc:
+        log('download mislukt %s: %s' % (url, exc))
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False
+
+
+def extract(zpath, stage):
+    if os.path.isdir(stage):
+        shutil.rmtree(stage, ignore_errors=True)
+    os.makedirs(stage)
+    with zipfile.ZipFile(zpath) as zf:
+        zf.extractall(stage)
+    return True
+
+
+def installed_version():
+    try:
+        return xbmcaddon.Addon(ADDON_ID).getAddonInfo('version') or '0'
+    except Exception:
+        return '0'
+
+
+def remote_wizard_version():
+    text = fetch_text(base_url() + 'addons.xml')
+    match = re.search(r'<addon id="%s"[^>]*version="([^"]+)"' % ADDON_ID, text)
+    if not match:
+        raise ValueError('wizard ontbreekt in addons.xml')
+    return match.group(1)
+
+
+def check_wizard(dry_run=False, current=None):
+    """Controleer en installeer zo nodig een nieuwe wizard-versie."""
+    remote = remote_wizard_version()
+    current = current or installed_version()
+    if not newer(remote, current):
+        log('wizard is actueel (%s)' % current)
+        return False
+
+    log('wizard-update gevonden: %s -> %s%s' % (
+        current, remote, ' (dry-run)' if dry_run else ''))
+    if dry_run:
+        return True
+
+    url = base_url() + '%s/%s-%s.zip' % (ADDON_ID, ADDON_ID, remote)
+    zpath = os.path.join(TEMP, 'holtenbronx-wizard-update.zip')
+    if not download(url, zpath):
+        return False
+
+    stage = os.path.join(TEMP, 'holtenbronx-wizard-update')
+    extract(zpath, stage)
+    src = os.path.join(stage, ADDON_ID)
+    if not os.path.isfile(os.path.join(src, 'addon.xml')):
+        raise ValueError('update-zip bevat geen %s/addon.xml' % ADDON_ID)
+
+    dst = os.path.join(aether.ADDONS, ADDON_ID)
+    if os.path.isdir(dst):
+        shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    xbmc.executebuiltin('UpdateLocalAddons')
+    _notify('Wizard bijgewerkt naar %s' % remote)
+    return True
+
+
+def config_version():
+    try:
+        with open(CONFIG_VERSION_FILE, encoding='utf-8') as handle:
+            return json.load(handle).get('version', '0')
+    except Exception:
+        return '0'
+
+
+def check_config(dry_run=False, current=None):
+    """Controleer en installeer zo nodig nieuwe Aether-instellingen."""
+    data = json.loads(fetch_text(base_url() + 'aether.json'))
+    remote = str(data['version'])
+    current = current or config_version()
+    if not newer(remote, current):
+        log('build-instellingen zijn actueel (%s)' % current)
+        return False
+
+    log('build-update gevonden: %s -> %s%s' % (
+        current, remote, ' (dry-run)' if dry_run else ''))
+    if dry_run:
+        return True
+
+    zpath = os.path.join(TEMP, 'aether-config-update.zip')
+    if not download(data['url'], zpath):
+        return False
+
+    # Laat de bestaande restore-logica het pakket veilig uitpakken en toepassen.
+    shutil.copy2(zpath, os.path.join(ADDON_PATH, 'resources', aether.CONFIG_ZIP))
+    aether.restore()
+    _notify('Build-instellingen bijgewerkt naar %s' % remote)
+    return True
+
+
+def _notify(message):
+    log(message)
+    xbmcgui.Dialog().notification('Holtenbronx Wizard', message,
+                                  xbmcgui.NOTIFICATION_INFO, 4000)
+
+
+def update_once(dry_run=False):
+    """Eén controlecyclus. Bij dry_run verandert er niets."""
+    updated = False
+    if _bool('auto_install', True) and not aether._known(aether.SKIN_ID):
+        if dry_run:
+            log('Aether is nog niet geinstalleerd (dry-run)')
+        else:
+            log('Aether wordt automatisch geinstalleerd')
+            aether.install(silent=True)
+            updated = True
+
+    if not _bool('auto_update', True):
+        return updated
+
+    try:
+        if check_wizard(dry_run=dry_run):
+            updated = True
+    except Exception as exc:
+        log('wizard-updatecontrole mislukt: %s' % exc)
+
+    try:
+        if check_config(dry_run=dry_run):
+            updated = True
+    except Exception as exc:
+        log('build-updatecontrole mislukt: %s' % exc)
+    return updated
+
+
+def _loop():
+    # Wacht tot Kodi volledig is opgestart; voorkomt een vastlopend startscherm.
+    xbmc.sleep(START_DELAY)
+    monitor = xbmc.Monitor()
+    while not monitor.abortRequested():
+        try:
+            update_once()
+        except Exception as exc:
+            log('onverwachte updatefout: %s' % exc)
+        if monitor.waitForAbort(CHECK_INTERVAL):
+            break
+    log('update-service gestopt')
+
+
+def start():
+    thread = threading.Thread(target=_loop, name='holtenbronx-updater')
+    thread.daemon = True
+    thread.start()
+    log('update-service gestart (elke %d uur, eerste check over %d seconden)' % (
+        CHECK_INTERVAL // 3600, START_DELAY // 1000))

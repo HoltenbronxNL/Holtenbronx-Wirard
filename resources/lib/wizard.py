@@ -6,6 +6,7 @@ import xbmcgui
 import aether
 import installer
 import maintenance
+import updater
 from buildinfo import BUILD_NAME, BUILD_VERSION
 
 TITLE = 'Holtenbronx Wizard %s' % BUILD_VERSION
@@ -24,6 +25,7 @@ def run():
     items = [
         'Aether-build installeren (Arctic Fuse 3)',
         'Menu en instellingen herstellen',
+        'Nu controleren op updates',
         '%s-build installeren' % BUILD_NAME,
         'Onderhoud',
         'Over deze wizard (versie %s)' % BUILD_VERSION,
@@ -37,8 +39,10 @@ def run():
         elif c == 1:
             aether.restore()
         elif c == 2:
-            installer.install()
+            updater.update_once()
         elif c == 3:
-            maintenance.menu()
+            installer.install()
         elif c == 4:
+            maintenance.menu()
+        elif c == 5:
             _about()

@@ -1,4 +1,4 @@
 b93c6ba1b2d748740a41bd22cd537c420e9134051b9d5d2cfa314d6e6fb6291c  repository.holtenbronx-1.1.2.zip
-aed6728336de4dc7e06fc0b709ec8779ee010b48ecb2607d9f34dce193fe7206  plugin.program.novawizard-1.3.3.zip
+5b16623cea281b846a79737a28456c509ecdad1ac2ba91237af94c529407d5b2  plugin.program.novawizard-1.4.0.zip
 78a992f23e3c29f8fc14fa95ebbe8c23a12c911443d7e10601abf2f58e677a6c  nova-build.zip
-f8688df6dcc702e6a25a19985e8f33dd871bb347db7ba5cf89a902c7922cfcfb  aether-config.zip
+37ae21c406527e7ff3f657a4bb69b8f818d9f61dd3605f102c1d6d69c10ac7b1  aether-config.zip

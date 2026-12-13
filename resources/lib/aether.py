@@ -75,6 +75,20 @@ TEMP = xbmcvfs.translatePath('special://temp')
 NEEDED = tuple(addon_id for addon_id, _url in PACKAGES)
 
 
+QUIET = False
+
+
+def _error_box(title, message, detail=''):
+    """Foutmelding alleen tonen bij handmatige acties; nooit bij automatische."""
+    if QUIET:
+        xbmc.log('[Holtenbronx Wizard] %s %s %s' % (title, message, detail), xbmc.LOGERROR)
+        return
+    if detail:
+        xbmcgui.Dialog().ok(title, message, detail)
+    else:
+        xbmcgui.Dialog().ok(title, message)
+
+
 def _reload_skin():
     """Herlaad de skin pas nadat de plugin netjes is afgesloten."""
     xbmc.executebuiltin('AlarmClock(holtenbronxreload,ReloadSkin(),00:02,silent)')
@@ -138,7 +152,7 @@ def _download(url, dest):
         shutil.move(tmp, dest)
         return True
     except Exception as exc:
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+        _error_box('Holtenbronx Wizard',
                             'Downloaden mislukt:\n%s' % exc)
         try:
             os.remove(tmp)
@@ -156,7 +170,7 @@ def _extract(zpath, dest):
             zf.extractall(dest)
         return True
     except Exception as exc:
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+        _error_box('Holtenbronx Wizard',
                             'Zip kon niet worden uitgepakt:\n%s' % exc)
         return False
 
@@ -177,7 +191,7 @@ def _install_repo():
 
     src = os.path.join(stage, REPO_ID)
     if not os.path.isdir(src):
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+        _error_box('Holtenbronx Wizard',
                             'De repository-zip heeft een onbekende inhoud.')
         return False
 
@@ -187,7 +201,7 @@ def _install_repo():
     shutil.copytree(src, dst)
 
     if not _wait_known(REPO_ID):
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+        _error_box('Holtenbronx Wizard',
                             'Kodi ziet de repository nog niet. Herstart Kodi '
                             'en probeer het opnieuw.')
         return False
@@ -213,7 +227,7 @@ def _install_package(addon_id, url):
                 found = root
                 break
         if not found:
-            xbmcgui.Dialog().ok('Holtenbronx Wizard',
+            _error_box('Holtenbronx Wizard',
                                 'Pakket %s heeft geen addon.xml.' % addon_id)
             return False
         src = found
@@ -243,7 +257,7 @@ def _apply_config():
     """Kopieer de build-instellingen naar het Kodi-profiel."""
     zpath = os.path.join(ADDON_PATH, 'resources', CONFIG_ZIP)
     if not os.path.isfile(zpath):
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+        _error_box('Holtenbronx Wizard',
                             'Het build-pakket ontbreekt (%s).' % CONFIG_ZIP)
         return False
 
@@ -264,7 +278,7 @@ def _apply_config():
                 shutil.copyfile(src, dst)
                 copied += 1
             except Exception as exc:
-                xbmcgui.Dialog().ok('Holtenbronx Wizard',
+                _error_box('Holtenbronx Wizard',
                                     'Kopieeren mislukt (%s):\n%s' % (rel, exc))
                 return False
     return copied > 0
@@ -272,6 +286,8 @@ def _apply_config():
 
 def install(silent=False):
     """Volledige installatie: skin, add-ons en Nederlandse build-instellingen."""
+    global QUIET
+    QUIET = bool(silent)
     if not silent:
         if not xbmcgui.Dialog().yesno(
                 'Holtenbronx Wizard',
@@ -280,7 +296,7 @@ def install(silent=False):
                 'Nederlandse menu-indeling wordt toegepast.'):
             return
 
-    progress = xbmcgui.DialogProgress()
+    progress = xbmcgui.DialogProgressBG() if silent else xbmcgui.DialogProgress()
     progress.create('Holtenbronx Wizard', 'Voorbereiden...')
 
     try:
@@ -298,7 +314,7 @@ def install(silent=False):
                 return
             if not _install_addon(addon_id):
                 progress.close()
-                xbmcgui.Dialog().ok(
+                _error_box(
                     'Holtenbronx Wizard',
                     'Add-on %s kon niet worden geinstalleerd.' % addon_id,
                     'Controleer je internetverbinding en probeer het opnieuw.')
@@ -319,7 +335,7 @@ def install(silent=False):
                       {'setting': 'lookandfeel.skin', 'value': SKIN_ID})
         if _error(result):
             progress.close()
-            xbmcgui.Dialog().ok('Holtenbronx Wizard',
+            _error_box('Holtenbronx Wizard',
                                 'De skin is geinstalleerd maar kon niet worden '
                                 'geactiveerd.',
                                 _error(result))
@@ -338,14 +354,14 @@ def install(silent=False):
             progress.close()
         except Exception:
             pass
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'Onverwachte fout tijdens de installatie:\n%s' % exc)
+        _error_box('Holtenbronx Wizard',
+                   'Onverwachte fout tijdens de installatie:\n%s' % exc)
 
 
 def restore():
     """Alleen de Nederlandse menu-indeling en huidige skin opnieuw toepassen."""
     if not _known(SKIN_ID):
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
+        _error_box('Holtenbronx Wizard',
                             'De Arctic Fuse 3-skin is nog niet geinstalleerd.',
                             'Kies eerst: Aether-build installeren.')
         return

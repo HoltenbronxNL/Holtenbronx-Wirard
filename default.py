@@ -15,6 +15,7 @@ import xbmcplugin
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources', 'lib'))
 
 import aether  # noqa: E402
+import updater  # noqa: E402
 import wizard  # noqa: E402
 
 HANDLE = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].lstrip('-').isdigit() else -1
@@ -42,6 +43,8 @@ def main():
         aether.install(silent=params.get('silent') == '1')
     elif action == 'restore':
         aether.restore()
+    elif action == 'update':
+        updater.update_once(dry_run=params.get('dry_run') == '1')
     else:
         wizard.run()
     _close_directory()
