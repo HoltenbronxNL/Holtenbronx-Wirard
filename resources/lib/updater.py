@@ -94,6 +94,25 @@ def fetch_feed(name):
         raise
 
 
+def feed_texts(name):
+    """Alle bruikbare feedvarianten (Pages en raw), zodat een oude Pages-cache
+    geen nieuwe versie tegenhoudt."""
+    bases = [base_url()]
+    if bases[0].rstrip('/') != RAW_BASE.rstrip('/'):
+        bases.append(RAW_BASE)
+    results = []
+    last_error = None
+    for base in bases:
+        try:
+            results.append((base, fetch_text(base + name)))
+        except Exception as exc:
+            last_error = exc
+            log('feed %s op %s faalde: %s' % (name, base, exc))
+    if not results:
+        raise ValueError('geen updatefeed beschikbaar: %s' % last_error)
+    return results
+
+
 def download(url, dest):
     tmp = dest + '.part'
     try:
@@ -140,11 +159,14 @@ def installed_version():
 
 
 def remote_wizard_version():
-    text = fetch_feed('addons.xml')
-    match = re.search(r'<addon id="%s"[^>]*version="([^"]+)"' % ADDON_ID, text)
-    if not match:
+    versions = []
+    for _base, text in feed_texts('addons.xml'):
+        match = re.search(r'<addon id="%s"[^>]*version="([^"]+)"' % ADDON_ID, text)
+        if match:
+            versions.append(match.group(1))
+    if not versions:
         raise ValueError('wizard ontbreekt in addons.xml')
-    return match.group(1)
+    return max(versions, key=version_tuple)
 
 
 def check_wizard(dry_run=False, current=None):
@@ -190,7 +212,15 @@ def config_version():
 
 def check_config(dry_run=False, current=None):
     """Controleer en installeer zo nodig nieuwe Aether-instellingen."""
-    data = json.loads(fetch_feed('aether.json'))
+    candidates = []
+    for _base, text in feed_texts('aether.json'):
+        try:
+            candidates.append(json.loads(text))
+        except Exception:
+            pass
+    if not candidates:
+        raise ValueError('geen geldige aether.json gevonden')
+    data = max(candidates, key=lambda item: version_tuple(item.get('version', '0')))
     remote = str(data['version'])
     current = current or config_version()
     if not newer(remote, current):
