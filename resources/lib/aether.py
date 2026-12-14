@@ -297,6 +297,10 @@ def _download(url, dest):
 
 
 def _extract(zpath, dest):
+    if not zpath or not os.path.isfile(zpath):
+        _error_box('Holtenbronx Wizard',
+                   'Het zip-bestand bestaat niet (meer):\n%s' % (zpath or '(leeg pad)'))
+        return False
     if os.path.isdir(dest):
         shutil.rmtree(dest, ignore_errors=True)
     if not _ensure_dir(dest):
@@ -307,7 +311,7 @@ def _extract(zpath, dest):
         return True
     except Exception as exc:
         _error_box('Holtenbronx Wizard',
-                            'Zip kon niet worden uitgepakt:\n%s' % exc)
+                   'Zip kon niet worden uitgepakt:\n%s\n(pad: %s)' % (exc, zpath))
         return False
 
 
@@ -395,9 +399,15 @@ def _install_addon(addon_id, force=False):
     return True
 
 
-def _apply_config():
-    """Kopieer de build-instellingen naar het Kodi-profiel."""
-    zpath = os.path.join(ADDON_PATH, 'resources', CONFIG_ZIP)
+def _apply_config(zpath=None):
+    """Kopieer de build-instellingen naar het Kodi-profiel.
+
+    zpath: optioneel extern zip-pad (bijv. vers gedownload in temp). Op de
+    Xbox is de add-on-map soms niet beschrijfbaar, dus dan niet daarheen
+    kopieren maar direct uit temp unpacken.
+    """
+    if not zpath:
+        zpath = os.path.join(ADDON_PATH, 'resources', CONFIG_ZIP)
     if not os.path.isfile(zpath):
         _error_box('Holtenbronx Wizard',
                             'Het build-pakket ontbreekt (%s).' % CONFIG_ZIP)
@@ -514,14 +524,14 @@ def install(silent=False, force=False):
         QUIET = False
 
 
-def restore():
+def restore(zpath=None):
     """Alleen de Nederlandse menu-indeling en huidige skin opnieuw toepassen."""
     if not _known(SKIN_ID):
         _error_box('Holtenbronx Wizard',
                             'De Arctic Fuse 3-skin is nog niet geinstalleerd.',
                             'Kies eerst: Aether-build installeren.')
         return
-    if not _apply_config():
+    if not _apply_config(zpath=zpath):
         return
     _rpc('Settings.SetSettingValue',
          {'setting': 'lookandfeel.skin', 'value': SKIN_ID})

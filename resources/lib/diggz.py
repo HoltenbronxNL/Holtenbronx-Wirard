@@ -139,6 +139,10 @@ def _download(url, dest, retries=3):
 
 
 def _extract(zpath, dest):
+    if not zpath or not os.path.isfile(zpath):
+        _error_box('Holtenbronx Wizard',
+                   'Het zip-bestand bestaat niet (meer):\n%s' % (zpath or '(leeg pad)'))
+        return False
     if os.path.isdir(dest):
         shutil.rmtree(dest, ignore_errors=True)
     if not _ensure_dir(dest):

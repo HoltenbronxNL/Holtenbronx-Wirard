@@ -184,11 +184,19 @@ def install():
         shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
 
+    if not zpath or not os.path.isfile(zpath):
+        xbmcgui.Dialog().ok(
+            'Holtenbronx Wizard',
+            'Het zip-bestand bestaat niet (meer):\n%s' % (zpath or '(leeg pad)'))
+        return
+
     try:
         with zipfile.ZipFile(zpath) as zf:
             zf.extractall(tmp)
     except Exception as exc:
-        xbmcgui.Dialog().ok('Holtenbronx Wizard', 'Zip kon niet worden uitgepakt:\n%s' % exc)
+        xbmcgui.Dialog().ok(
+            'Holtenbronx Wizard',
+            'Zip kon niet worden uitgepakt:\n%s\n(pad: %s)' % (exc, zpath))
         return
 
     dp = xbmcgui.DialogProgress()

@@ -264,9 +264,9 @@ def check_config(dry_run=False, current=None):
     if not download_with_fallback(data['url'], zpath):
         return False
 
-    # Laat de bestaande restore-logica het pakket veilig uitpakken en toepassen.
-    shutil.copy2(zpath, os.path.join(ADDON_PATH, 'resources', aether.CONFIG_ZIP))
-    aether.restore()
+    # Unpack direct uit temp: op de Xbox is de add-on-map soms niet
+    # beschrijfbaar, en dan bestond het doelpad niet (Errno 2).
+    aether.restore(zpath=zpath)
     _notify('Build-instellingen bijgewerkt naar %s' % remote)
     return True
 
