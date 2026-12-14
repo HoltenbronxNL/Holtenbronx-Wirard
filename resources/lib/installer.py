@@ -277,3 +277,81 @@ def install():
             '%s-build is geplaatst. De NOVA-skin staat klaar.' % BUILD_NAME,
             'Kodi nu herstarten om de skin te laden?'):
         xbmc.executebuiltin('RestartApp')
+
+def restore_nova():
+    """Herstel NOVA's favorieten en skin-instellingen (geen volledige install).
+
+    Handig na een Aether-installatie: die overschrijft favourites.xml en
+    kiest Arctic Fuse 3, waardoor Xstraem uit beeld verdwijnt. Deze optie
+    zet alleen de NOVA-favorieten en skin-settings terug en activeert de
+    NOVA-skin weer. Xstraem zelf blijft staan (wordt niet verwijderd).
+    """
+    if not _addon_known('skin.nova'):
+        xbmcgui.Dialog().ok(
+            'Holtenbronx Wizard',
+            'NOVA is niet geinstalleerd.',
+            'Kies eerst: NOVA-build installeren.')
+        return
+
+    zpath = os.path.join(ADDON_PATH, 'resources', 'nova-build.zip')
+    if not os.path.isfile(zpath):
+        xbmcgui.Dialog().ok(
+            'Holtenbronx Wizard',
+            'Het NOVA-build-pakket ontbreekt in de wizard.',
+            'Voer NOVA-build installeren uit om het opnieuw te downloaden.')
+        return
+
+    tmp = os.path.join(_resolve_temp(), 'novawizard_restore')
+    if os.path.isdir(tmp):
+        shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp, exist_ok=True)
+    try:
+        with zipfile.ZipFile(zpath) as zf:
+            zf.extractall(tmp)
+    except Exception as exc:
+        xbmcgui.Dialog().ok(
+            'Holtenbronx Wizard', 'Zip kon niet worden uitgepakt:\n%s' % exc)
+        return
+
+    # Alleen favorieten en skin-settings terugzetten; geen add-ons herinstalleren.
+    copied = 0
+    for src_name, rel_dst in (
+        ('favourites.xml', 'favourites.xml'),
+        ('skin-settings.xml', os.path.join('addon_data', 'skin.nova', 'settings.xml')),
+    ):
+        src = os.path.join(tmp, src_name)
+        if os.path.isfile(src):
+            dst = os.path.join(USERDATA, rel_dst)
+            parent = os.path.dirname(dst)
+            if parent and not os.path.isdir(parent):
+                os.makedirs(parent, exist_ok=True)
+            try:
+                shutil.copyfile(src, dst)
+                copied += 1
+            except Exception as exc:
+                xbmcgui.Dialog().ok(
+                    'Holtenbronx Wizard', 'Herstellen mislukt:\n%s' % exc)
+                return
+
+    # Playlists (NOVA-menu's) terugzetten
+    play_src = os.path.join(tmp, 'playlists')
+    if os.path.isdir(play_src):
+        play_dst = os.path.join(USERDATA, 'playlists')
+        os.makedirs(play_dst, exist_ok=True)
+        for f in os.listdir(play_src):
+            if f.endswith('.xsp'):
+                shutil.copyfile(os.path.join(play_src, f),
+                                os.path.join(play_dst, f))
+
+    # Xstraem weer inschakelen (als die nog bestaat) en NOVA-skin activeren
+    _enable('plugin.video.xstraem')
+    _enable('repository.xstraem')
+    _enable('skin.nova')
+    _set_setting('lookandfeel.skin', 'skin.nova')
+    xbmc.executebuiltin('ReloadSkin()')
+
+    xbmcgui.Dialog().ok(
+        'Holtenbronx Wizard',
+        'NOVA is hersteld (%s bestanden).' % copied,
+        'Xstraem, favorieten en playlists staan weer klaar. '
+        'Herstart Kodi als het menu nog niet klopt.')

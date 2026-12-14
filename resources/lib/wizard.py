@@ -63,6 +63,7 @@ def run():
         f'Aether-build {aether_status} (Arctic Fuse 3)',
         'Menu en instellingen herstellen',
         f'NOVA-build {nova_status}',
+        'NOVA herstellen (favorieten, skin en Xstraem)',
         'Onderhoud',
         'Diggz add-ons',
         'Expert instellingen',
@@ -80,12 +81,14 @@ def run():
         elif c == 2:
             installer.install()
         elif c == 3:
-            maintenance.menu()
+            installer.restore_nova()
         elif c == 4:
-            diggz.menu()
+            maintenance.menu()
         elif c == 5:
-            _expert_settings()
+            diggz.menu()
         elif c == 6:
+            _expert_settings()
+        elif c == 7:
             _about()
 
 
