@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Test-script voor de Holtenbronx Wizard v1.4.12.
+
+Run dit VOOR installatie op je PC om te verifiëren dat de zip intact is.
+Dit script controleert:
+1. Zip-integriteit (geen corrupte bestanden)
+2. Versie-correctheid (moet 1.4.12 zijn)
+3. Syntax-check van alle Python-modules
+4. Aanwezigheid van kritieke fixes (temp-fallback, long-path, hash-staging)
+
+Gebruik: python test_wizard.py
+"""
+
+import ast
+import hashlib
+import os
+import re
+import sys
+import zipfile
+
+ZIP_PATH = 'plugin.program.novawizard-1.4.12.zip'
+EXPECTED_VERSION = '1.4.12'
+
+
+def test_zip_integrity():
+    """Controleer dat de zip leesbaar is en alle bestanden bevat."""
+    print('[TEST 1] Zip-integriteit...')
+    if not os.path.isfile(ZIP_PATH):
+        print('  FOUT: %s bestaat niet!' % ZIP_PATH)
+        return False
+
+    try:
+        z = zipfile.ZipFile(ZIP_PATH)
+        bad = z.testzip()
+        if bad:
+            print('  FOUT: corrupt bestand in zip: %s' % bad)
+            return False
+        names = z.namelist()
+        print('  OK: %d bestanden in zip' % len(names))
+        return True
+    except Exception as exc:
+        print('  FOUT: zip is corrupt: %s' % exc)
+        return False
+
+
+def test_version():
+    """Controleer dat de addon-versie klopt."""
+    print('[TEST 2] Versie-check...')
+    z = zipfile.ZipFile(ZIP_PATH)
+    xml = z.read('plugin.program.novawizard/addon.xml').decode()
+    m = re.search(r'<addon[^>]*version="([^"]+)"', xml)
+    if not m:
+        print('  FOUT: geen versie in addon.xml gevonden')
+        return False
+    ver = m.group(1)
+    if ver != EXPECTED_VERSION:
+        print('  FOUT: versie %s, verwacht %s' % (ver, EXPECTED_VERSION))
+        return False
+    print('  OK: versie %s' % ver)
+    return True
+
+
+def test_syntax():
+    """Controleer syntax van alle Python-modules."""
+    print('[TEST 3] Syntax-check modules...')
+    modules = ['aether.py', 'diggz.py', 'installer.py',
+               'maintenance.py', 'updater.py', 'wizard.py']
+    z = zipfile.ZipFile(ZIP_PATH)
+    for mod in modules:
+        try:
+            src = z.read('plugin.program.novawizard/resources/lib/%s' % mod).decode()
+            ast.parse(src)
+            print('  OK: %s' % mod)
+        except Exception as exc:
+            print('  FOUT: %s heeft syntax-error: %s' % (mod, exc))
+            return False
+    return True
+
+
+def test_fixes():
+    """Controleer dat kritieke Xbox-fixes aanwezig zijn."""
+    print('[TEST 4] Xbox-fixes...')
+    z = zipfile.ZipFile(ZIP_PATH)
+
+    # Check 1: temp-fallback in aether.py
+    aether = z.read('plugin.program.novawizard/resources/lib/aether.py').decode()
+    if '_resolve_temp' not in aether:
+        print('  FOUT: _resolve_temp ontbreekt in aether.py')
+        return False
+    print('  OK: temp-fallback aanwezig')
+
+    # Check 2: long-path extract
+    if '_extract_zip' not in aether:
+        print('  FOUT: _extract_zip ontbreekt in aether.py')
+        return False
+    print('  OK: long-path unzip aanwezig')
+
+    # Check 3: hash-staging namen
+    if 'hashlib.md5' not in aether:
+        print('  FOUT: hash-staging ontbreekt in aether.py')
+        return False
+    print('  OK: hash-staging aanwezig')
+
+    # Check 4: diagnose in maintenance.py
+    maint = z.read('plugin.program.novawizard/resources/lib/maintenance.py').decode()
+    if 'def diagnose' not in maint:
+        print('  FOUT: diagnose ontbreekt in maintenance.py')
+        return False
+    print('  OK: diagnose-functie aanwezig')
+
+    # Check 5: NOVA-herstel in installer.py
+    inst = z.read('plugin.program.novawizard/resources/lib/installer.py').decode()
+    if 'restore_nova' not in inst:
+        print('  FOUT: restore_nova ontbreekt in installer.py')
+        return False
+    print('  OK: NOVA-herstel aanwezig')
+
+    return True
+
+
+def main():
+    print('=' * 60)
+    print('Holtenbronx Wizard v1.4.12 - Installatie-test')
+    print('=' * 60)
+
+    tests = [test_zip_integrity, test_version, test_syntax, test_fixes]
+    passed = 0
+    for test in tests:
+        if test():
+            passed += 1
+        else:
+            print('\nTEST MISLUKT — installeer deze zip NIET op Kodi!')
+            sys.exit(1)
+
+    print('\n' + '=' * 60)
+    print('ALLE %d TESTS PASS — zip is klaar voor installatie' % len(tests))
+    print('=' * 60)
+    print('\nJe kunt deze zip nu installeren op Kodi via:')
+    print('  Instellingen -> Add-ons -> Install from zip file')
+
+
+if __name__ == '__main__':
+    main()
