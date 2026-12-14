@@ -6,6 +6,7 @@ jurialmunkey-repository en past daarna de Nederlandse build-instellingen toe.
 Er worden geen zenders, streams of accountgegevens meegeleverd.
 """
 
+import hashlib
 import os
 import shutil
 import zipfile
@@ -296,6 +297,41 @@ def _download(url, dest):
         return False
 
 
+def _long_path(path):
+    """Maak een pad geschikt voor >260 tekens op Windows.
+
+    Deep paden op de Xbox UWP-cache overtreden het
+    Windows MAX_PATH (260 tekens) => Errno 2/3. De
+    long-path prefix accepted paden tot ca. 32k tekens.
+    """
+    if os.name != 'nt':
+        return path
+    absolute = os.path.abspath(path)
+    if absolute.startswith('\\\\?\\'):
+        return absolute
+    return '\\\\?\\' + absolute
+
+
+def _extract_zip(zpath, dest):
+    """Unpack een zip, ook als interne paden langer zijn dan 260 tekens."""
+    with zipfile.ZipFile(zpath) as zf:
+        if os.name != 'nt':
+            zf.extractall(dest)
+            return
+        for info in zf.infolist():
+            name = info.filename.replace('/', os.sep)
+            target = os.path.join(dest, name)
+            if info.filename.endswith('/'):
+                os.makedirs(_long_path(target), exist_ok=True)
+                continue
+            parent = os.path.dirname(target)
+            if parent:
+                os.makedirs(_long_path(parent), exist_ok=True)
+            with zf.open(info) as source, open(_long_path(target), 'wb') as out:
+                shutil.copyfileobj(source, out)
+
+
+
 def _extract(zpath, dest):
     if not zpath or not os.path.isfile(zpath):
         _error_box('Holtenbronx Wizard',
@@ -306,8 +342,7 @@ def _extract(zpath, dest):
     if not _ensure_dir(dest):
         return False
     try:
-        with zipfile.ZipFile(zpath) as zf:
-            zf.extractall(dest)
+        _extract_zip(zpath, dest)
         return True
     except Exception as exc:
         _error_box('Holtenbronx Wizard',
@@ -355,7 +390,7 @@ def _install_package(addon_id, url):
     if not _download(url, zpath):
         return False
 
-    stage = os.path.join(TEMP, 'aether_pkg_%s' % addon_id)
+    stage = os.path.join(TEMP, 'aether_pkg_%s' % hashlib.md5(addon_id.encode()).hexdigest()[:8])
     if not _extract(zpath, stage):
         return False
 
