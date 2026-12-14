@@ -15,6 +15,34 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
+
+
+def _resolve_temp():
+    """Robuuste temp-map.
+
+    Op de Xbox (Kodi 21/22) kan translatePath('special://temp') leeg of
+    niet-bestaand teruggeven; dat leidt tot relatieve paden en "Errno 2".
+    We vallen daarom terug op special://home/temp en  controleren dat de map
+    echt bestaat en beschrijfbaar is.
+    """
+    candidates = [
+        xbmcvfs.translatePath('special://temp'),
+        os.path.join(xbmcvfs.translatePath('special://home'), 'temp'),
+    ]
+    for path in candidates:
+        if not path:
+            continue
+        try:
+            os.makedirs(path, exist_ok=True)
+            probe = os.path.join(path, '.hbw_probe')
+            with open(probe, 'w') as handle:
+                handle.write('x')
+            os.remove(probe)
+            return path
+        except Exception:
+            continue
+    # Uiterste val terug: de Kodi-home (bestaat altijd).
+    return xbmcvfs.translatePath('special://home')
 ADDON_ID = 'plugin.program.novawizard'
 SKIN_ID = 'skin.arctic.fuse.3'
 REPO_ID = 'repository.jurialmunkey'
@@ -70,7 +98,7 @@ ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo('path')
 KODI_HOME = xbmcvfs.translatePath('special://home')
 ADDONS = os.path.join(KODI_HOME, 'addons')
 USERDATA = xbmcvfs.translatePath('special://profile')
-TEMP = xbmcvfs.translatePath('special://temp')
+TEMP = _resolve_temp()
 
 NEEDED = tuple(addon_id for addon_id, _url in PACKAGES)
 

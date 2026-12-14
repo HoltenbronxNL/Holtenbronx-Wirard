@@ -17,6 +17,34 @@ import xbmc
 import xbmcgui
 import xbmcvfs
 
+
+
+def _resolve_temp():
+    """Robuuste temp-map.
+
+    Op de Xbox (Kodi 21/22) kan translatePath('special://temp') leeg of
+    niet-bestaand teruggeven; dat leidt tot relatieve paden en "Errno 2".
+    We vallen daarom terug op special://home/temp en  controleren dat de map
+    echt bestaat en beschrijfbaar is.
+    """
+    candidates = [
+        xbmcvfs.translatePath('special://temp'),
+        os.path.join(xbmcvfs.translatePath('special://home'), 'temp'),
+    ]
+    for path in candidates:
+        if not path:
+            continue
+        try:
+            os.makedirs(path, exist_ok=True)
+            probe = os.path.join(path, '.hbw_probe')
+            with open(probe, 'w') as handle:
+                handle.write('x')
+            os.remove(probe)
+            return path
+        except Exception:
+            continue
+    # Uiterste val terug: de Kodi-home (bestaat altijd).
+    return xbmcvfs.translatePath('special://home')
 REPO_ID = 'repository.diggz'
 REPO_ZIP_URL = 'https://nebulous42069.github.io/diggz/Diggz_Repo.zip'
 INDEX_URL = ('https://raw.githubusercontent.com/nebulous42069/Omega/main/'
@@ -25,7 +53,7 @@ USER_AGENT = 'Holtenbronx-Wizard/1.4'
 
 KODI_HOME = xbmcvfs.translatePath('special://home')
 ADDONS = os.path.join(KODI_HOME, 'addons')
-TEMP = xbmcvfs.translatePath('special://temp')
+TEMP = _resolve_temp()
 
 QUIET = False
 

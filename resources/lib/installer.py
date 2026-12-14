@@ -13,6 +13,34 @@ import xbmcvfs
 
 from buildinfo import ADDON_ID, BUILD_NAME, DEFAULT_BUILD_URL, USER_AGENT
 
+
+
+def _resolve_temp():
+    """Robuuste temp-map.
+
+    Op de Xbox (Kodi 21/22) kan translatePath('special://temp') leeg of
+    niet-bestaand teruggeven; dat leidt tot relatieve paden en "Errno 2".
+    We vallen daarom terug op special://home/temp en  controleren dat de map
+    echt bestaat en beschrijfbaar is.
+    """
+    candidates = [
+        xbmcvfs.translatePath('special://temp'),
+        os.path.join(xbmcvfs.translatePath('special://home'), 'temp'),
+    ]
+    for path in candidates:
+        if not path:
+            continue
+        try:
+            os.makedirs(path, exist_ok=True)
+            probe = os.path.join(path, '.hbw_probe')
+            with open(probe, 'w') as handle:
+                handle.write('x')
+            os.remove(probe)
+            return path
+        except Exception:
+            continue
+    # Uiterste val terug: de Kodi-home (bestaat altijd).
+    return xbmcvfs.translatePath('special://home')
 ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo('path')
 KODI_HOME = xbmcvfs.translatePath('special://home')
 ADDONS = os.path.join(KODI_HOME, 'addons')
@@ -141,7 +169,7 @@ def install():
         if not url:
             xbmcgui.Dialog().ok('Holtenbronx Wizard', 'Er is geen build-URL ingesteld.')
             return
-        zpath = download(url, xbmcvfs.translatePath('special://temp'))
+        zpath = download(url, _resolve_temp())
         if not zpath:
             return
 
@@ -151,7 +179,7 @@ def install():
             'Skin, Xstraem, favorieten, playlists en instellingen worden geplaatst.'):
         return
 
-    tmp = os.path.join(xbmcvfs.translatePath('special://temp'), 'novawizard_build')
+    tmp = os.path.join(_resolve_temp(), 'novawizard_build')
     if os.path.isdir(tmp):
         shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)

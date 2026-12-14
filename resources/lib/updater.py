@@ -21,6 +21,34 @@ import xbmcvfs
 
 import aether
 
+
+
+def _resolve_temp():
+    """Robuuste temp-map.
+
+    Op de Xbox (Kodi 21/22) kan translatePath('special://temp') leeg of
+    niet-bestaand teruggeven; dat leidt tot relatieve paden en "Errno 2".
+    We vallen daarom terug op special://home/temp en  controleren dat de map
+    echt bestaat en beschrijfbaar is.
+    """
+    candidates = [
+        xbmcvfs.translatePath('special://temp'),
+        os.path.join(xbmcvfs.translatePath('special://home'), 'temp'),
+    ]
+    for path in candidates:
+        if not path:
+            continue
+        try:
+            os.makedirs(path, exist_ok=True)
+            probe = os.path.join(path, '.hbw_probe')
+            with open(probe, 'w') as handle:
+                handle.write('x')
+            os.remove(probe)
+            return path
+        except Exception:
+            continue
+    # Uiterste val terug: de Kodi-home (bestaat altijd).
+    return xbmcvfs.translatePath('special://home')
 ADDON_ID = 'plugin.program.novawizard'
 DEFAULT_BASE = 'https://holtenbronxnl.github.io/Holtenbronx-Wizard/kodi/'
 RAW_BASE = 'https://raw.githubusercontent.com/HoltenbronxNL/Holtenbronx-Wizard/main/kodi/'
@@ -29,7 +57,7 @@ CHECK_INTERVAL = 6 * 3600
 START_DELAY = 45 * 1000
 
 ADDON_PATH = xbmcaddon.Addon(ADDON_ID).getAddonInfo('path')
-TEMP = xbmcvfs.translatePath('special://temp')
+TEMP = _resolve_temp()
 USERDATA = xbmcvfs.translatePath('special://profile')
 CONFIG_VERSION_FILE = os.path.join(USERDATA, 'aether-version.json')
 
