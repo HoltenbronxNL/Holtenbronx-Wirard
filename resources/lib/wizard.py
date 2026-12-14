@@ -20,17 +20,52 @@ def _about():
         'onderhoud uit. Zonder zenders of streams; die stel je zelf in.')
 
 
-def run():
+def _expert_settings():
     d = xbmcgui.Dialog()
     items = [
-        'Aether-build installeren (Arctic Fuse 3)',
-        'Fresh install (schone installatie)',
-        'Menu en instellingen herstellen',
-        'Nu controleren op updates',
-        '%s-build installeren' % BUILD_NAME,
-        'Onderhoud',
-        'Over deze wizard (versie %s)' % BUILD_VERSION,
+        'Build-URL aanpassen',
+        'Update-URL aanpassen',
+        'Auto-restart uitschakelen',
+        'Terug',
     ]
+    while True:
+        c = d.select('Expert Instellingen', items)
+        if c < 0:
+            return
+        if c == 0:
+            url = d.ask("Build-URL", "Voer de nieuwe URL in (bijv. .zip pad):")
+            if url:
+                _set_setting('build_url', url)
+        elif c == 1:
+            url = d.ask("Update-URL", "Voer de nieuwe URL in:")
+            if url:
+                _set_setting('update_base_url', url)
+        elif c == 2:
+            val = d.ask("Auto-restart", "Zet 'true' om aan, 'false' om uit:")
+            if val:
+                _set_setting('auto_restart', val)
+        elif c == 3:
+            return
+
+def _set_setting(setting, value):
+    import json
+    payload = {'jsonrpc': '2.0', 'method': 'Settings.SetSettingValue', 'id': 1, 'params': {'setting': setting, 'value': value}}
+    xbmc.executeJSONRPC(json.dumps(payload))
+
+def run():
+    # Check of de builds al aanwezig zijn voor dynamische tekst
+    aether_status = "bijwerken" if aether._known(aether.SKIN_ID) else "installeren"
+    nova_status = "bijwerken" if installer._addon_known('skin.nova') else "installeren"
+
+    items = [
+        f'Aether-build {aether_status} (Arctic Fuse 3)',
+        'Menu en instellingen herstellen',
+        f'NOVA-build {nova_status}',
+        'Onderhoud',
+        'Expert instellingen',
+        'Over deze wizard (versie {BUILD_VERSION})',
+    ]
+    d = xbmcgui.Dialog()
     while True:
         c = d.select(TITLE, items)
         if c < 0:
@@ -38,14 +73,14 @@ def run():
         if c == 0:
             aether.install()
         elif c == 1:
-            aether.fresh_install()
-        elif c == 2:
             aether.restore()
-        elif c == 3:
-            updater.update_once()
-        elif c == 4:
+        elif c == 2:
             installer.install()
-        elif c == 5:
+        elif c == 3:
             maintenance.menu()
-        elif c == 6:
+        elif c == 4:
+            _expert_settings()
+        elif c == 5:
             _about()
+
+

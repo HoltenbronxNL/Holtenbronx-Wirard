@@ -41,8 +41,9 @@ def _copy_file(src, dst):
     shutil.copyfile(src, dst)
 
 
-def download(url, dest_dir):
-    """Download `url` naar `dest_dir`. Geeft het lokale bestandspad, of None."""
+def download(url, dest_dir, retries=3):
+    """Download `url` naar `dest_dir`. Geeft het lokale bestandspad, of None.
+    Probeer tot `retries` keer als het misgaat."""
     os.makedirs(dest_dir, exist_ok=True)
     name = url.rsplit('/', 1)[-1].split('?')[0] or 'build.zip'
     dest = os.path.join(dest_dir, name)
@@ -51,40 +52,46 @@ def download(url, dest_dir):
     dp = xbmcgui.DialogProgress()
     dp.create('Holtenbronx Wizard', 'Build downloaden...')
 
-    try:
-        req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            total = int(r.headers.get('Content-Length') or 0)
-            done = 0
-            with open(tmp, 'wb') as f:
-                while True:
-                    chunk = r.read(1 << 16)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    done += len(chunk)
-                    if total:
-                        pct = int(done * 100.0 / total)
-                        dp.update(pct, 'Build downloaden... (%d%%)' % pct)
-                    if dp.iscanceled():
-                        dp.close()
-                        try:
-                            os.remove(tmp)
-                        except Exception:
-                            pass
-                        return None
-        shutil.move(tmp, dest)
-        dp.update(100, 'Klaar')
-        dp.close()
-        return dest
-    except Exception as exc:
-        dp.close()
+    for attempt in range(retries):
         try:
-            os.remove(tmp)
-        except Exception:
-            pass
-        xbmcgui.Dialog().ok('Holtenbronx Wizard', 'Download mislukt:\n%s' % exc)
-        return None
+            req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                total = int(r.headers.get('Content-Length') or 0)
+                done = 0
+                with open(tmp, 'wb') as f:
+                    while True:
+                        chunk = r.read(1 << 16)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        done += len(chunk)
+                        if total:
+                            pct = int(done * 100.0 / total)
+                            dp.update(pct, 'Build downloaden... (%d%%)' % pct)
+                        if dp.iscanceled():
+                            dp.close()
+                            try:
+                                os.remove(tmp)
+                            except Exception:
+                                pass
+                            return None
+            shutil.move(tmp, dest)
+            dp.update(100, 'Klaar')
+            dp.close()
+            return dest
+        except Exception as exc:
+            if attempt < retries - 1:
+                dp.update(0, 'Probeer opnieuw... (%d/%d)' % (attempt + 1, retries))
+                xbmc.sleep(1000)
+            else:
+                dp.close()
+                try:
+                    os.remove(tmp)
+                except Exception:
+                    pass
+                xbmcgui.Dialog().ok('Holtenbronx Wizard', 'Download mislukt na %d pogingen:\n%s' % (retries, exc))
+                return None
+
 
 
 def _rpc(method, params=None):

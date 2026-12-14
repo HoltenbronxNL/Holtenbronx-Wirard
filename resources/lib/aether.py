@@ -225,10 +225,29 @@ def _enable(addon_id):
     return True
 
 
+def _ensure_dir(path):
+    """Maak een map aan als ze nog niet bestaat.
+
+    Op de Xbox bestaat special://temp (de cache-map) vaak nog niet wanneer
+    de wizard start; zonder deze stap faalt elk open() met Errno 2."""
+    try:
+        os.makedirs(path, exist_ok=True)
+        return True
+    except Exception as exc:
+        xbmc.log('[Holtenbronx Wizard] map aanmaken mislukt (%s): %s'
+                 % (path, exc), xbmc.LOGERROR)
+        _error_box('Holtenbronx Wizard',
+                   'De tijdelijke map kon niet worden aangemaakt:\n%s' % path,
+                   str(exc))
+        return False
+
+
 def _download(url, dest):
     """Download naar dest. Geeft True bij succes."""
     import urllib.request
 
+    if not _ensure_dir(os.path.dirname(dest)):
+        return False
     tmp = dest + '.part'
     try:
         req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
@@ -252,7 +271,8 @@ def _download(url, dest):
 def _extract(zpath, dest):
     if os.path.isdir(dest):
         shutil.rmtree(dest, ignore_errors=True)
-    os.makedirs(dest)
+    if not _ensure_dir(dest):
+        return False
     try:
         with zipfile.ZipFile(zpath) as zf:
             zf.extractall(dest)
@@ -386,6 +406,12 @@ def install(silent=False, force=False):
     """
     global QUIET
     QUIET = bool(silent)
+
+    # Op de Xbox (Kodi 22) bestaat special://temp soms nog niet. Zorg dat
+    # alle mappen die we gebruiken altijd bestaan voordat we beginnen.
+    for folder in (TEMP, ADDONS, USERDATA):
+        _ensure_dir(folder)
+
     if not silent:
         if not xbmcgui.Dialog().yesno(
                 'Holtenbronx Wizard',
@@ -482,7 +508,8 @@ def _backup_build():
     import datetime
 
     folder = xbmcvfs.translatePath('special://home/backups/holtenbronx')
-    os.makedirs(folder, exist_ok=True)
+    if not _ensure_dir(folder):
+        raise RuntimeError('back-upmap kon niet worden aangemaakt: %s' % folder)
     name = 'aether-backup-%s.zip' % datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     zpath = os.path.join(folder, name)
     roots = (
