@@ -17,6 +17,7 @@ import xbmcplugin
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources', 'lib'))
 
 import aether  # noqa: E402
+import diggz  # noqa: E402
 import updater  # noqa: E402
 import wizard  # noqa: E402
 
@@ -51,6 +52,8 @@ def main():
         updater.update_once(dry_run=params.get('dry_run') == '1')
     elif action == 'restart':
         aether.restart_kodi()
+    elif action == 'diggz':
+        diggz.menu()
     else:
         wizard.run()
     _close_directory()

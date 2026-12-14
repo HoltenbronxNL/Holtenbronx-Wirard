@@ -1,21 +1,21 @@
 # -*- coding: utf-8 -*-
 """Diggz-repository en Diggz add-ons installeren.
 
-Installeert de officiele Diggz-repository (repository.diggz) en biedt een
-menu waarmee handige Diggz add-ons rechtstreeks uit de Diggz-index
-geinstalleerd kunnen worden. De repository zelf blijft de bron van waaruit
-Kodi alle overige Diggz add-ons kan bijwerken.
+Installeert de officiele Diggz-repository (repository.diggz) en kan alle
+add-ons uit de Diggz-index (Omega-branch, Kodi 21/22) installeren:
+alles-in-één-klik of een losse selectie via een multi-select-lijst.
 """
 
 import json
 import os
 import shutil
 import urllib.request
-import zipfile
 import xml.etree.ElementTree as ET
+import zipfile
 
 import xbmc
 import xbmcgui
+import xbmcvfs
 
 REPO_ID = 'repository.diggz'
 REPO_ZIP_URL = 'https://nebulous42069.github.io/diggz/Diggz_Repo.zip'
@@ -23,23 +23,27 @@ INDEX_URL = ('https://raw.githubusercontent.com/nebulous42069/Omega/main/'
              'omega/zips/addons.xml')
 USER_AGENT = 'Holtenbronx-Wizard/1.4'
 
-import xbmcvfs
-
 KODI_HOME = xbmcvfs.translatePath('special://home')
 ADDONS = os.path.join(KODI_HOME, 'addons')
 TEMP = xbmcvfs.translatePath('special://temp')
 
-# Handige Diggz add-ons die de wizard snel kan installeren. De repository
-# zelf levert alle andere Diggz add-ons via Kodi's eigen add-on-browser.
-QUICK_PICKS = [
-    ('plugin.program.chef21', 'Chef Wizard (Diggz builds & tools)'),
-    ('plugin.program.quickfix', 'Quick Fixes'),
-    ('service.multistaller', 'Multi Installer'),
-    ('script.diggzskins', 'Diggz Skin Switcher'),
-    ('script.favourites', 'Favourites script'),
-    ('plugin.video.imdb.trailers', 'IMDb Trailers'),
-    ('plugin.video.giptv', 'GIPTV (IPTV-speler)'),
-]
+QUIET = False
+
+
+def _log(msg):
+    xbmc.log('[Holtenbronx Wizard] %s' % msg, xbmc.LOGERROR if QUIET
+             else xbmc.LOGINFO)
+
+
+def _error_box(title, message, detail=''):
+    """Foutmelding alleen bij handmatige acties; nooit bij bulk-install."""
+    if QUIET:
+        _log('%s %s %s' % (title, message, detail))
+        return
+    if detail:
+        xbmcgui.Dialog().ok(title, message, detail)
+    else:
+        xbmcgui.Dialog().ok(title, message)
 
 
 def _ensure_dir(path):
@@ -47,11 +51,9 @@ def _ensure_dir(path):
         os.makedirs(path, exist_ok=True)
         return True
     except Exception as exc:
-        xbmc.log('[Holtenbronx Wizard] map aanmaken mislukt (%s): %s'
-                 % (path, exc), xbmc.LOGERROR)
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'De map kon niet worden aangemaakt:\n%s' % path,
-                            str(exc))
+        _log('map aanmaken mislukt (%s): %s' % (path, exc))
+        _error_box('Holtenbronx Wizard',
+                   'De map kon niet worden aangemaakt:\n%s' % path, str(exc))
         return False
 
 
@@ -83,25 +85,29 @@ def _enable(addon_id):
         pass
 
 
-def _download(url, dest):
+def _download(url, dest, retries=3):
     tmp = dest + '.part'
-    try:
-        req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
-        with urllib.request.urlopen(req, timeout=120) as response:
-            with open(tmp, 'wb') as handle:
-                shutil.copyfileobj(response, handle)
-        if os.path.getsize(tmp) < 512:
-            raise ValueError('bestand is te klein')
-        shutil.move(tmp, dest)
-        return True
-    except Exception as exc:
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'Downloaden mislukt:\n%s' % exc, str(url))
+    for attempt in range(retries):
         try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        return False
+            req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+            with urllib.request.urlopen(req, timeout=120) as response:
+                with open(tmp, 'wb') as handle:
+                    shutil.copyfileobj(response, handle)
+            if os.path.getsize(tmp) < 512:
+                raise ValueError('bestand is te klein')
+            shutil.move(tmp, dest)
+            return True
+        except Exception as exc:
+            if attempt < retries - 1:
+                xbmc.sleep(1000)
+                continue
+            _error_box('Holtenbronx Wizard', 'Downloaden mislukt:\n%s' % exc,
+                       str(url))
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            return False
 
 
 def _extract(zpath, dest):
@@ -114,8 +120,7 @@ def _extract(zpath, dest):
             zf.extractall(dest)
         return True
     except Exception as exc:
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'Zip kon niet worden uitgepakt:\n%s' % exc)
+        _error_box('Holtenbronx Wizard', 'Zip kon niet worden uitgepakt:\n%s' % exc)
         return False
 
 
@@ -132,8 +137,7 @@ def _index():
             out[aid] = (addon.get('name') or aid, addon.get('version') or '')
         return out
     except Exception as exc:
-        xbmc.log('[Holtenbronx Wizard] Diggz-index laden mislukt: %s' % exc,
-                 xbmc.LOGWARNING)
+        _log('Diggz-index laden mislukt: %s' % exc)
         return {}
 
 
@@ -154,37 +158,37 @@ def install_repo():
         return False
     src = os.path.join(stage, REPO_ID)
     if not os.path.isdir(src):
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'De Diggz-repository-zip heeft een onbekende inhoud.')
+        _error_box('Holtenbronx Wizard',
+                   'De Diggz-repository-zip heeft een onbekende inhoud.')
         return False
     dst = os.path.join(ADDONS, REPO_ID)
     if os.path.isdir(dst):
         shutil.rmtree(dst, ignore_errors=True)
     shutil.copytree(src, dst, dirs_exist_ok=True)
     if not _wait_known(REPO_ID):
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'Kodi ziet de Diggz-repository nog niet.',
-                            'Herstart Kodi en probeer het opnieuw.')
+        _error_box('Holtenbronx Wizard',
+                   'Kodi ziet de Diggz-repository nog niet.',
+                   'Herstart Kodi en probeer het opnieuw.')
         return False
     _enable(REPO_ID)
-    xbmcgui.Dialog().notification('Holtenbronx Wizard',
-                                  'Diggz-repository is geinstalleerd',
-                                  xbmcgui.NOTIFICATION_INFO, 4000)
+    if not QUIET:
+        xbmcgui.Dialog().notification('Holtenbronx Wizard',
+                                      'Diggz-repository is geinstalleerd',
+                                      xbmcgui.NOTIFICATION_INFO, 4000)
     return True
 
 
-def install_addon(addon_id):
+def install_addon(addon_id, index=None):
     """Installeer een losse Diggz add-on rechtstreeks uit de index."""
-    index = _index()
+    index = index if index is not None else _index()
     entry = index.get(addon_id)
     if not entry:
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'Add-on %s staat niet in de Diggz-index.' % addon_id)
+        _error_box('Holtenbronx Wizard',
+                   'Add-on %s staat niet in de Diggz-index.' % addon_id)
         return False
     _name, version = entry
     if not version:
-        xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                            'Versie-info voor %s ontbreekt.' % addon_id)
+        _error_box('Holtenbronx Wizard', 'Versie-info voor %s ontbreekt.' % addon_id)
         return False
     if not _ensure_dir(TEMP):
         return False
@@ -202,8 +206,8 @@ def install_addon(addon_id):
                 found = root
                 break
         if not found:
-            xbmcgui.Dialog().ok('Holtenbronx Wizard',
-                                'Pakket %s heeft geen addon.xml.' % addon_id)
+            _error_box('Holtenbronx Wizard',
+                       'Pakket %s heeft geen addon.xml.' % addon_id)
             return False
         src = found
     dst = os.path.join(ADDONS, addon_id)
@@ -213,27 +217,82 @@ def install_addon(addon_id):
     if not _wait_known(addon_id):
         return False
     _enable(addon_id)
-    xbmcgui.Dialog().notification('Holtenbronx Wizard',
-                                  '%s is geinstalleerd' % _name,
-                                  xbmcgui.NOTIFICATION_INFO, 4000)
+    if not QUIET:
+        xbmcgui.Dialog().notification('Holtenbronx Wizard',
+                                      '%s is geinstalleerd' % _name,
+                                      xbmcgui.NOTIFICATION_INFO, 4000)
     return True
 
 
+def _install_bulk(addon_ids, index):
+    """Installeer een reeks add-ons met voortgangsdialog."""
+    global QUIET
+    QUIET = True
+    total = len(addon_ids)
+    dp = xbmcgui.DialogProgress()
+    dp.create('Holtenbronx Wizard', 'Diggz add-ons installeren...')
+    ok = 0
+    try:
+        for i, addon_id in enumerate(addon_ids, 1):
+            if dp.iscanceled():
+                break
+            dp.update(int(i * 100.0 / (total + 1)),
+                      '%d/%d: %s' % (i, total, addon_id))
+            if install_addon(addon_id, index=index):
+                ok += 1
+    finally:
+        QUIET = False
+        dp.close()
+    xbmcgui.Dialog().ok(
+        'Holtenbronx Wizard',
+        'Klaar: %s van de %d Diggz add-ons zijn geinstalleerd.' % (ok, total))
+
+
 def menu():
-    """Menu: repository installeren of een losse Diggz add-on kiezen."""
+    """Menu: repository, alles-in-één, of een losse selectie."""
     d = xbmcgui.Dialog()
     repo_status = 'bijwerken' if _known(REPO_ID) else 'installeren'
-    items = ['Diggz-repository %s' % repo_status]
-    items += ['%s installeren' % name for _aid, name in QUICK_PICKS]
-    items += ['Terug']
+    items = [
+        'Diggz-repository %s' % repo_status,
+        'Alle Diggz add-ons installeren',
+        'Kies losse add-ons...',
+        'Terug',
+    ]
     while True:
         c = d.select('Diggz add-ons', items)
         if c < 0 or c == len(items) - 1:
             return
         if c == 0:
             install_repo()
-        else:
-            addon_id = QUICK_PICKS[c - 1][0]
-            if install_addon(addon_id):
-                pass
-        return
+        elif c == 1:
+            index = _index()
+            if not index:
+                d.ok('Holtenbronx Wizard',
+                     'De Diggz-index kon niet worden geladen.',
+                     'Controleer je internetverbinding.')
+                continue
+            ids = [aid for aid in index if aid != REPO_ID]
+            if not ids:
+                d.ok('Holtenbronx Wizard', 'De Diggz-index is leeg.')
+                continue
+            if d.yesno('Holtenbronx Wizard',
+                       'Alle Diggz add-ons installeren?',
+                       '%d add-ons worden gedownload en geinstalleerd.'
+                       ' Dit kan enkele minuten duren.' % len(ids)):
+                install_repo()
+                _install_bulk(ids, index)
+        elif c == 2:
+            index = _index()
+            if not index:
+                d.ok('Holtenbronx Wizard',
+                     'De Diggz-index kon niet worden geladen.',
+                     'Controleer je internetverbinding.')
+                continue
+            labels = sorted('%s (%s)' % (name, aid)
+                            for aid, (name, _v) in index.items() if aid != REPO_ID)
+            picked = d.multiselect('Kies Diggz add-ons', labels)
+            if not picked:
+                continue
+            chosen = [labels[i].rsplit(' (', 1)[-1][:-1] for i in picked]
+            install_repo()
+            _install_bulk(chosen, index)
