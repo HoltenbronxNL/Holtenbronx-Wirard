@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """Hoofdmenu en aansturing van de Holtenbronx Wizard."""
 
+import xbmc
 import xbmcgui
 
 import aether
+import diggz
 import installer
 import maintenance
 import updater
@@ -62,8 +64,9 @@ def run():
         'Menu en instellingen herstellen',
         f'NOVA-build {nova_status}',
         'Onderhoud',
+        'Diggz add-ons',
         'Expert instellingen',
-        'Over deze wizard (versie {BUILD_VERSION})',
+        'Over deze wizard (versie %s)' % BUILD_VERSION,
     ]
     d = xbmcgui.Dialog()
     while True:
@@ -79,8 +82,10 @@ def run():
         elif c == 3:
             maintenance.menu()
         elif c == 4:
-            _expert_settings()
+            diggz.menu()
         elif c == 5:
+            _expert_settings()
+        elif c == 6:
             _about()
 
 
