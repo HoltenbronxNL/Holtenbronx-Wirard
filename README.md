@@ -4,7 +4,7 @@ Eén klik en Kodi staat klaar. De wizard installeert een complete Kodi 22-build 
 voert onderhoud uit. Er zitten **geen** zenders, streams of accountgegevens in de
 build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
-**Laatste release: [v1.4.5](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.4.5)**
+**Laatste release: [v1.4.12](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/tag/v1.4.12)**
 ([downloads](#downloaden) · [controlegetallen](SHA256SUMS.txt))
 
 ![Aether: spotlight met fanart, beoordeling en speelduur](docs/aether-spotlight.png)
@@ -34,10 +34,10 @@ build; die stel je zelf in (bijvoorbeeld met Xstraem).
 
 | Bestand | Wat het is | Download |
 |---|---|---|
-| Repository 1.1.2 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/repository.holtenbronx-1.1.2.zip) |
-| Wizard 1.4.5 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/plugin.program.novawizard-1.4.5.zip) |
-| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/nova-build.zip) |
-| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.5/aether-config.zip) |
+| Repository 1.1.2 | verplicht voor installatie en updates | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.12/repository.holtenbronx-1.1.2.zip) |
+| Wizard 1.4.12 | de wizard zelf | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.12/plugin.program.novawizard-1.4.12.zip) |
+| NOVA-build | volledige NOVA-build (16 MB) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.12/nova-build.zip) |
+| Aether-config | Nederlandse instellingen (los) | [zip](https://github.com/HoltenbronxNL/Holtenbronx-Wizard/releases/download/v1.4.12/aether-config.zip) |
 
 **Controle:** vergelijk je download met `SHA256SUMS.txt`.
 In PowerShell: `Get-FileHash bestand.zip -Algorithm SHA256`.
@@ -57,7 +57,7 @@ Installeer `repository.holtenbronx-1.1.2.zip` (Kodi → Add-ons → Installeren 
 Add-ons → Installeren vanuit repository → **Holtenbronx Repository** →
 Programma-add-ons → **Holtenbronx Wizard**.
 
-Liever direct: installeer `plugin.program.novawizard-1.4.5.zip`.
+Liever direct: installeer `plugin.program.novawizard-1.4.12.zip`.
 
 ### 3. Build plaatsen
 
@@ -125,7 +125,7 @@ service.py                         achtergronddienst (start bij inloggen)
 resources/aether-config.zip        Nederlandse build-instellingen
 build/aether-config.zip            idem, publiek downloadbaar
 build/nova-build.zip               volledige NOVA-build
-repo/                              addons.xml + md5 + zip-bestanden
+kodi/                              addons.xml + md5 + zip-bestanden (GitHub Pages)
 repository.holtenbronx/            repository-add-on (1.1.2)
 docs/                              screenshots
 SHA256SUMS.txt                     controlegetallen van de downloads
@@ -148,6 +148,13 @@ GPL-3.0. Zie `LICENSE`.
 
 ## Wijzigingen
 
+- **1.4.12** – NOVA herstellen-knop (favorieten, skin en Xstraem terugzetten), installatietest toegevoegd, site en downloads bijgewerkt
+- **1.4.11** – Fix MAX_PATH op Xbox: long-path-unzip en korte staging-namen
+- **1.4.10** – Fix "Zip kon niet worden uitgepakt" (Errno 2): unzip rechtstreeks uit temp + isfile-checks
+- **1.4.9** – Xbox Errno 2 fix: robuuste temp-resolutie + diagnose-optie
+- **1.4.8** – Diggz volledig geïntegreerd: alle add-ons, skinmenu-item en Xbox-performance-preset
+- **1.4.7** – Diggz add-ons: repository en quick picks in het menu
+- **1.4.6** – Fix Errno 2 op Xbox: temp-, addons- en userdata-mappen aanmaken
 - **1.4.5** - herstart na een automatische build-installatie gebeurt nu betrouwbaar: Kodi sluit af en wordt door een kleine helper opnieuw gestart, zodat de skin direct goed laadt
 - **1.4.4** – Fresh install-knop in de wizard: back-up, build schoon opnieuw plaatsen en Kodi automatisch herstarten; IPTV-account en mediabronnen blijven behouden
 - **1.4.3** – automatische updates pakken altijd de nieuwste feed, ook als GitHub Pages verouderd is
